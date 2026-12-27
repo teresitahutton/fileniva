@@ -1,0 +1,2529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>FileNiva — PDF & Image Tools, No Sign-Up</title>
+<meta name="description" content="Merge, compress and convert PDF and image files free in your browser. No sign-up, no upload.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#f4f6fb; --surface:#ffffff; --surface2:#eef1f8; --ink:#131a2a; --muted:#5b6579;
+  --line:#dde3ef; --navy:#10182e; --navy2:#1a2547; --red:#e5322d; --red-soft:#fdeceb;
+  --teal:#0b8a7a; --teal-soft:#e2f4f1; --violet:#6c3fd4; --violet-soft:#efe9fd;
+  --amber:#b97a06; --amber-soft:#fdf3dd; --blue:#1d6fe0; --blue-soft:#e7f0fd;
+  --radius:16px; --shadow:0 10px 30px rgba(16,24,46,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0c1120; --surface:#151d33; --surface2:#1c2745; --ink:#eef1fa; --muted:#a6b0c6;
+    --line:#2a3757; --red-soft:#3a1d22; --teal-soft:#12332f; --violet-soft:#2a2145;
+    --amber-soft:#3a2f14; --blue-soft:#1a2c4d; --shadow:0 10px 30px rgba(0,0,0,.35); }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,[role="button"],select,summary{min-height:2.25rem}
+button{font:inherit;cursor:pointer}
+a{color:var(--blue)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--surface) 92%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:18px;padding:12px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.brand-mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--red) 0 50%,var(--teal) 50% 100%);
+  display:grid;place-items:center;color:#fff;font-size:1rem;font-weight:800;flex:none}
+.brand small{display:block;font-size:.68rem;font-weight:600;color:var(--muted);letter-spacing:.04em}
+nav.main{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav.main a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.92rem;padding:9px 12px;border-radius:10px;min-height:36px;display:inline-flex;align-items:center}
+nav.main a:hover{background:var(--surface2)}
+.langs{display:flex;gap:2px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.langs button{border:0;background:transparent;color:var(--muted);font-weight:700;font-size:.8rem;padding:6px 11px;border-radius:999px;min-height:32px}
+.langs button[aria-pressed="true"]{background:var(--navy);color:#fff}
+
+/* ---------- hero ---------- */
+.hero{background:radial-gradient(900px 420px at 85% -10%,#2b3f7d 0,transparent 60%),
+  radial-gradient(700px 380px at -10% 110%,#5b1f2e 0,transparent 55%),var(--navy);color:#fff;overflow:hidden}
+.hero-in{padding:52px 0 44px;display:grid;grid-template-columns:1.25fr .75fr;gap:36px;align-items:center}
+.hero h1{font-size:clamp(2rem,4.6vw,3.3rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 14px;font-weight:800}
+.hero h1 .hl{color:#ffb02e}
+.hero p.lede{font-size:1.08rem;line-height:1.6;color:#c9d3ee;margin:0 0 24px;max-width:34rem}
+.searchbar{display:flex;gap:8px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.searchbar input{flex:1;border:0;outline:0;font:inherit;font-size:1rem;padding:10px 12px;color:#131a2a;background:transparent;min-width:0}
+.searchbar button{border:0;background:var(--red);color:#fff;font-weight:700;padding:10px 20px;border-radius:10px}
+.hero-points{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.hero-points>span{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.09);
+  border:1px solid rgba(255,255,255,.18);padding:7px 12px;border-radius:999px;font-size:.85rem;font-weight:600}
+.hero-points svg{flex:none}
+.hero-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:20px}
+.hero-card h2{font-size:.95rem;margin:0 0 14px;letter-spacing:.02em;color:#ffb02e}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.quick button{display:flex;align-items:center;gap:9px;text-align:left;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:11px 12px;font-weight:600;font-size:.88rem;min-height:48px}
+.quick button:hover{background:rgba(255,255,255,.16)}
+.quick .dot{width:9px;height:9px;border-radius:3px;flex:none}
+.hero-card .note{font-size:.82rem;color:#aebadd;line-height:1.55;margin:14px 0 0}
+
+/* ---------- what's included ---------- */
+.included{padding:28px 0 0}
+.inc-panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:26px}
+.inc-head{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.inc-head h2{font-size:clamp(1.4rem,2.6vw,1.8rem);letter-spacing:-.02em;margin:0 0 6px}
+.inc-head p{color:var(--muted);margin:0;line-height:1.6;max-width:36rem}
+.inc-stats{display:flex;gap:26px;margin-left:auto;flex-wrap:wrap}
+.inc-stat b{display:block;font-size:1.9rem;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.inc-stat span{color:var(--muted);font-size:.82rem;font-weight:600}
+.inc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:22px;border-top:1px solid var(--line)}
+.inc-col{padding:20px 22px 4px 0}
+.inc-col+.inc-col{border-left:1px solid var(--line);padding-left:22px}
+.inc-col h3{margin:0 0 3px;font-size:1.02rem;display:flex;align-items:center;gap:9px}
+.inc-col h3 .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.inc-count{color:var(--muted);font-size:.85rem;font-weight:700;margin:0 0 12px}
+.inc-col ul{margin:0;padding:0;list-style:none}
+.inc-col li{color:var(--muted);font-size:.92rem;line-height:1.55;padding-left:17px;position:relative;margin-bottom:7px}
+.inc-col li::before{content:"";position:absolute;left:0;top:.52em;width:7px;height:7px;border-radius:2px;background:var(--line)}
+.inc-col li b{color:var(--ink)}
+.inc-soon{font-size:.88rem;color:var(--muted);line-height:1.6;margin:13px 0 0}
+.inc-soon b{color:var(--ink)}
+.inc-foot{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.inc-basic{color:var(--muted);font-size:.87rem;line-height:1.6;margin:0;flex:1 1 320px}
+.inc-also{display:flex;gap:7px;flex-wrap:wrap;align-items:center;font-size:.87rem;font-weight:700}
+.inc-also a{color:var(--ink);text-decoration:none;background:var(--surface2);border:1px solid var(--line);
+  border-radius:999px;padding:7px 13px;min-height:36px;display:inline-flex;align-items:center}
+.inc-also a:hover{border-color:var(--muted)}
+@media (max-width:860px){
+  .inc-panel{padding:20px 18px}
+  .inc-stats{margin-left:0;gap:20px}
+  .inc-grid{grid-template-columns:1fr}
+  .inc-col{padding:18px 0 2px}
+  .inc-col+.inc-col{border-left:0;border-top:1px solid var(--line);padding-left:0}
+}
+
+/* ---------- tabs / catalogue ---------- */
+section.block{padding:44px 0 8px}
+.sec-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.sec-head h2{font-size:clamp(1.5rem,3vw,2rem);letter-spacing:-.02em;margin:0}
+.sec-head p{color:var(--muted);margin:4px 0 0;line-height:1.55;max-width:44rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 4px}
+.tabs button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;
+  padding:10px 18px;border-radius:999px;font-size:.95rem}
+.tabs button .cnt{color:var(--muted);font-weight:600;font-size:.82rem;margin-left:5px}
+.tabs button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.tabs button[aria-pressed="true"] .cnt{color:#aebadd}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin:12px 0 0}
+.legend b{color:var(--ink)}
+.group-title{display:flex;align-items:center;gap:10px;margin:30px 0 14px;font-size:1.08rem;font-weight:800}
+.group-title .bar{width:26px;height:5px;border-radius:3px;flex:none}
+.group-title small{color:var(--muted);font-weight:600;font-size:.82rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:17px;
+  text-align:left;display:flex;flex-direction:column;gap:8px;transition:transform .15s,box-shadow .15s,border-color .15s;color:var(--ink);width:100%}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:transparent}
+.card .top{display:flex;align-items:flex-start;gap:11px}
+.tile{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none}
+.tile svg{width:22px;height:22px}
+.card h3{margin:2px 0 0;font-size:1rem;line-height:1.3;letter-spacing:-.01em}
+.card p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.5;flex:1}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:999px}
+.b-live{background:var(--teal-soft);color:var(--teal)}
+.b-soon{background:var(--surface2);color:var(--muted)}
+.b-hot{background:var(--red-soft);color:var(--red)}
+.b-wedge{background:var(--amber-soft);color:var(--amber)}
+.b-extra{background:var(--violet-soft);color:var(--violet)}
+.empty{padding:44px 20px;text-align:center;color:var(--muted);background:var(--surface);
+  border:1.5px dashed var(--line);border-radius:var(--radius);margin-top:22px}
+
+/* ---------- workspace ---------- */
+#workspace{scroll-margin-top:84px}
+/* A tool opens as its own screen (like iLovePDF), not buried below the
+   95-card catalogue — so Choose file and the convert button are the
+   first things on screen, with nothing to hunt for. */
+body.tool-open .hero,body.tool-open .included,body.tool-open #tools,
+body.tool-open .info-main,body.tool-open footer{display:none}
+body.tool-open #workspace{scroll-margin-top:0}
+body.tool-open .ws{margin-top:18px;margin-bottom:28px}
+.drop{cursor:pointer}
+.drop:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.ws{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
+  padding:26px;margin-top:26px}
+.ws-head{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.ws-head h2{margin:0;font-size:1.45rem;letter-spacing:-.02em}
+.ws-head p{margin:5px 0 0;color:var(--muted);line-height:1.55;max-width:42rem}
+.ws-close{margin-left:auto;border:1px solid var(--line);background:var(--surface2);color:var(--ink);
+  border-radius:10px;padding:8px 14px;font-weight:700}
+.drop{margin-top:20px;border:2px dashed var(--line);border-radius:18px;padding:34px 20px;text-align:center;
+  background:var(--surface2);transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--red);background:var(--red-soft)}
+.drop .big{font-weight:800;font-size:1.08rem;margin:0 0 6px}
+.drop p{color:var(--muted);margin:0 0 16px;font-size:.92rem;line-height:1.55}
+.btn{border:0;border-radius:12px;padding:12px 22px;font-weight:800;font-size:.98rem;display:inline-flex;
+  align-items:center;gap:8px;justify-content:center;text-decoration:none;min-height:48px}
+.btn-red{background:var(--red);color:#fff}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-ghost{background:var(--surface);border:1.5px solid var(--line);color:var(--ink)}
+.btn[disabled]{opacity:.55;cursor:wait}
+.filelist{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.filerow{display:flex;align-items:center;gap:11px;background:var(--surface2);border:1px solid var(--line);
+  border-radius:12px;padding:10px 13px;font-size:.92rem}
+.filerow .nm{font-weight:700;word-break:break-all}
+.filerow .sz{color:var(--muted);margin-left:auto;flex:none;font-size:.85rem}
+.filerow button{border:0;background:transparent;color:var(--red);font-weight:800;padding:6px 8px;min-height:36px;min-width:36px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:20px}
+.opt label{display:block;font-weight:700;font-size:.88rem;margin-bottom:6px}
+.opt .hint{font-weight:500;color:var(--muted);font-size:.8rem;display:block;margin-top:2px;line-height:1.45}
+.opt input[type="text"],.opt input[type="number"],.opt select,.opt textarea{width:100%;font:inherit;
+  padding:11px 12px;border:1.5px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);min-height:46px}
+.opt textarea{min-height:110px;resize:vertical;line-height:1.55}
+.opt input[type="range"]{width:100%;accent-color:var(--red);min-height:36px}
+.opt input[type="color"]{width:100%;height:46px;border:1.5px solid var(--line);border-radius:11px;background:var(--surface);padding:4px}
+.opt .check{display:flex;gap:10px;align-items:center;font-weight:600;font-size:.92rem;padding:10px 0;min-height:44px}
+.opt .check input{width:20px;height:20px;accent-color:var(--red);flex:none}
+.range-val{font-family:"IBM Plex Mono",monospace;color:var(--red);font-weight:600}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.step{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--line);
+  border-radius:999px;padding:7px 13px 7px 8px;font-size:.87rem;font-weight:700;color:var(--muted)}
+.step b{width:24px;height:24px;border-radius:50%;background:var(--surface);border:1.5px solid var(--line);
+  display:grid;place-items:center;font-size:.8rem;color:var(--muted);flex:none}
+.step.active{color:var(--ink);border-color:var(--red);background:var(--red-soft)}
+.step.active b{background:var(--red);border-color:var(--red);color:#fff}
+.step.done{color:var(--teal);border-color:var(--teal)}
+.step.done b{background:var(--teal);border-color:var(--teal);color:#fff}
+.ws-actions{position:sticky;bottom:12px;z-index:20;display:flex;gap:14px;flex-wrap:wrap;margin-top:22px;align-items:center;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;
+  box-shadow:0 14px 34px rgba(16,24,46,.18);
+  /* stick above the phone/host bottom bar, never underneath it */
+  bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.run-copy{flex:1 1 200px;min-width:0}
+.run-copy strong{display:block;font-size:.98rem}
+.run-copy span{display:block;color:var(--muted);font-size:.87rem;line-height:1.45;margin-top:2px}
+.btn-run{background:var(--red);color:#fff;font-size:1.08rem;padding:15px 26px;border-radius:13px;min-height:56px;flex:0 1 auto}
+.btn-run.ready{box-shadow:0 10px 24px rgba(229,50,45,.4)}
+.btn-run[disabled]{opacity:.65;cursor:wait}
+@media (max-width:640px){
+  .btn-run{flex:1 1 100%;width:100%;min-height:52px;padding:13px 20px}
+  .ws-actions{bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    padding:10px;padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));gap:8px}
+  .run-copy span{display:none}
+  .ws{padding:18px 16px;margin-top:18px}
+  .ws-head h2{font-size:1.28rem}
+  .ws-head p{font-size:.92rem}
+  .steps{margin-top:14px;gap:6px}
+  .step{font-size:.79rem;padding:5px 10px 5px 6px}
+  .step b{width:21px;height:21px;font-size:.74rem}
+  .drop{margin-top:14px;padding:20px 14px}
+  .drop p{margin-bottom:11px}
+  .opts{margin-top:14px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .btn-run.ready{animation:readyPulse 1.6s ease-in-out 2}
+  @keyframes readyPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+}
+.status{margin-top:16px;font-size:.93rem;line-height:1.6}
+.status .err{color:var(--red);font-weight:700}
+.status .ok{color:var(--teal);font-weight:700}
+.progress{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:12px;display:none}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),#ffb02e);transition:width .25s}
+.results{margin-top:20px;display:flex;flex-direction:column;gap:12px}
+.result{display:flex;gap:14px;align-items:center;background:var(--teal-soft);border:1px solid var(--line);
+  border-radius:14px;padding:14px;flex-wrap:wrap}
+.result img{max-width:120px;max-height:120px;border-radius:10px;background:#fff;object-fit:contain}
+.result .meta{flex:1;min-width:180px}
+.result .meta b{display:block;word-break:break-all}
+.result .meta span{color:var(--muted);font-size:.87rem}
+.result textarea{width:100%;min-height:170px;font:inherit;line-height:1.6;padding:13px;border:1.5px solid var(--line);
+  border-radius:12px;background:var(--surface);color:var(--ink)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.swatch{width:74px;text-align:center;font-size:.72rem;font-family:"IBM Plex Mono",monospace}
+.swatch i{display:block;height:48px;border-radius:10px;border:1px solid var(--line);margin-bottom:5px}
+.sigpad{margin-top:18px}
+.sigpad canvas{width:100%;max-width:520px;height:170px;background:#fff;border:1.5px dashed var(--line);
+  border-radius:14px;touch-action:none;display:block}
+.privacy-line{display:flex;gap:9px;align-items:flex-start;margin-top:18px;color:var(--muted);font-size:.88rem;line-height:1.55}
+.privacy-line svg{flex:none;margin-top:2px}
+
+/* ---------- info sections ---------- */
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:22px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px}
+.panel h3{margin:0 0 10px;font-size:1.12rem;letter-spacing:-.01em}
+.panel p,.panel li{color:var(--muted);line-height:1.65;font-size:.95rem}
+.panel ul{margin:8px 0 0;padding-left:19px}
+.panel li{margin-bottom:6px}
+.panel li b,.panel p b{color:var(--ink)}
+.bar-row{display:grid;grid-template-columns:104px 1fr 76px;gap:11px;align-items:center;margin:13px 0;font-size:.9rem}
+.bar-row .lbl{font-weight:700}
+.bar-row .val{text-align:right;font-family:"IBM Plex Mono",monospace;font-weight:600}
+.track{height:16px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px}
+.src{font-size:.8rem;color:var(--muted);line-height:1.6;margin-top:16px}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.93rem}
+th{text-align:left;font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+  padding:9px 10px;border-bottom:2px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);line-height:1.5;vertical-align:top}
+tr:last-child td{border-bottom:0}
+.rank{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--red)}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.76rem;font-weight:800;white-space:nowrap}
+.pill-hi{background:var(--teal-soft);color:var(--teal)}
+.pill-md{background:var(--amber-soft);color:var(--amber)}
+.pill-lo{background:var(--surface2);color:var(--muted)}
+.callout{background:var(--navy);color:#fff;border-radius:20px;padding:26px;margin-top:22px;
+  display:grid;grid-template-columns:1.2fr .8fr;gap:26px;align-items:center}
+.callout h3{margin:0 0 10px;font-size:1.3rem;letter-spacing:-.01em}
+.callout p{color:#c9d3ee;line-height:1.65;margin:0 0 8px;font-size:.97rem}
+.callout p b{color:#ffb02e}
+.domain-big{font-family:"IBM Plex Mono",monospace;font-size:clamp(1.5rem,4vw,2.2rem);font-weight:600;color:#fff}
+.domain-box{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:20px}
+.domain-box ul{margin:12px 0 0;padding-left:18px;color:#c9d3ee;line-height:1.7;font-size:.92rem}
+.browser-mock{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.browser-bar{display:flex;gap:6px;align-items:center;background:var(--surface2);padding:10px 13px;border-bottom:1px solid var(--line)}
+.browser-bar i{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.browser-bar .url{margin-left:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;
+  padding:4px 12px;font-size:.8rem;color:var(--muted);font-family:"IBM Plex Mono",monospace;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ext-pop{padding:18px}
+.ext-pop h4{margin:0 0 4px;font-size:1rem}
+.ext-pop p{margin:0 0 13px;font-size:.86rem}
+.ext-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ext-grid span{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;
+  font-size:.85rem;font-weight:700;display:flex;gap:8px;align-items:center}
+.ext-grid .dot{width:8px;height:8px;border-radius:3px;flex:none}
+.phase-num{font-family:"IBM Plex Mono",monospace;font-size:.8rem;font-weight:700;color:var(--red);letter-spacing:.06em}
+footer{margin-top:56px;border-top:1px solid var(--line);padding:30px 0 44px;color:var(--muted);font-size:.9rem;line-height:1.7}
+footer .cols{display:flex;gap:26px;flex-wrap:wrap;justify-content:space-between}
+@media (max-width:860px){
+  .hero-in{grid-template-columns:1fr;padding:38px 0 36px}
+  .callout{grid-template-columns:1fr}
+  nav.main{display:none}
+  .ws{padding:20px 16px}
+  .bar-row{grid-template-columns:86px 1fr 64px}
+  table,thead,tbody,tr,td,th{display:block}
+  thead{display:none}
+  tr{border-bottom:1px solid var(--line);padding:10px 0}
+  td{border:0;padding:4px 0}
+  td::before{content:attr(data-l) "  ";font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  td:first-child::before{content:""}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap head">
+    <a class="brand" href="#top"><span class="brand-mark">F</span><span>FileNiva<small data-i18n="brandSub">PDF &amp; IMAGE TOOLS</small></span></a>
+    <nav class="main" aria-label="Sections">
+      <a href="#tools" data-i18n="navTools">All tools</a>
+      <a href="#stats" data-i18n="navStats">Traffic plan</a>
+      <a href="#languages" data-i18n="navLang">Languages</a>
+      <a href="#extension" data-i18n="navExt">Extension</a>
+      <a href="#domain" data-i18n="navDomain">Domain</a>
+    </nav>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="es" aria-pressed="false">ES</button>
+      <button type="button" data-lang="pt" aria-pressed="false">PT</button>
+      <button type="button" data-lang="id" aria-pressed="false">ID</button>
+    </div>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <div class="wrap hero-in">
+    <div>
+      <h1><span data-i18n="heroA">PDF &amp; image tools, growing in phases.</span><br><span class="hl" data-i18n="heroB">No sign-up. No upload.</span></h1>
+      <p class="lede" data-i18n="heroLede">Merge, compress, convert and edit files right in your browser. Your files never leave your device — so it is private, fast, and free.</p>
+      <form class="searchbar" id="searchForm">
+        <input id="searchInput" type="search" data-i18n-ph="searchPh" placeholder="What do you want to do? e.g. compress pdf to 200kb" aria-label="Search tools">
+        <button type="submit" data-i18n="searchBtn">Search</button>
+      </form>
+      <div class="hero-points">
+        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="2.4"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="ptPrivate">Files stay on your device</span></span>
+        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffb02e" stroke-width="2.4"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg><span data-i18n="ptNoSignup">No account, ever</span></span>
+        <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7cc4ff" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg><span data-i18n="ptLangs">English · Español · Português · Indonesia</span></span>
+      </div>
+    </div>
+    <div class="hero-card">
+      <h2 data-i18n="popular">MOST USED</h2>
+      <div class="quick" id="quickTools"></div>
+      <p class="note" data-i18n="popularNote">Exact-size tools big sites ignore — compress to 20KB, 50KB, 100KB or 200KB for exam and job forms — are our way in.</p>
+    </div>
+  </div>
+</div>
+
+<section class="included" id="included" aria-labelledby="incTitle">
+  <div class="wrap">
+    <div class="inc-panel">
+      <div class="inc-head">
+        <div>
+          <h2 id="incTitle" data-i18n="incTitle">What's included</h2>
+          <p data-i18n="incSub">95 tools in total — 77 work right now in your browser, 18 arrive in Phase 2–3. No sign-up, and your files never leave your device.</p>
+        </div>
+        <div class="inc-stats">
+          <div class="inc-stat"><b>95</b><span data-i18n="incTools">tools in total</span></div>
+          <div class="inc-stat"><b style="color:var(--teal)">77</b><span data-i18n="incLive">work now</span></div>
+          <div class="inc-stat"><b style="color:var(--muted)">18</b><span data-i18n="incSoon">coming in Phase 2–3</span></div>
+        </div>
+      </div>
+      <div class="inc-grid">
+        <div class="inc-col">
+          <h3><span class="dot" style="background:var(--red)"></span><span data-i18n="tabPdf">PDF &amp; documents</span></h3>
+          <p class="inc-count" data-i18n="incPdfCount">50 tools · 37 work now</p>
+          <ul>
+            <li><b>Organize:</b> merge, split, rotate, crop, scan to PDF, ID card to PDF</li>
+            <li><b>Compress:</b> lighter PDFs, plus exact-KB sizes for form uploads</li>
+            <li><b>Convert:</b> JPG / PNG / Word / HTML / Text to PDF; PDF to Word, JPG, PNG, Text, Markdown, CSV</li>
+            <li><b>Edit:</b> add text, watermark, page numbers, sign, fill forms, redact, compare PDFs</li>
+          </ul>
+          <p class="inc-soon"><b data-i18n="incComing">Coming later:</b> <span data-i18n="incPdfSoon">OCR, Excel &amp; PowerPoint conversions, protect/unlock PDF, AI summarizer and chat with PDF.</span></p>
+        </div>
+        <div class="inc-col">
+          <h3><span class="dot" style="background:var(--teal)"></span><span data-i18n="tabImg">Images &amp; photos</span></h3>
+          <p class="inc-count" data-i18n="incImgCount">36 tools · 31 work now</p>
+          <ul>
+            <li><b>Compress to exact KB</b> — 20KB / 50KB / 100KB / 200KB for exam and job forms</li>
+            <li><b>Resize:</b> photo &amp; signature resizer (FPSC / PPSC / SSC / UPSC presets), passport photo maker</li>
+            <li><b>Convert:</b> HEIC to JPG, WebP, AVIF, SVG and ICO</li>
+            <li><b>Edit:</b> filters, crop, rotate, watermark, blur face, collage, meme maker, social media resizer</li>
+            <li><b>Privacy:</b> background remover, EXIF metadata viewer, metadata &amp; location remover</li>
+          </ul>
+          <p class="inc-soon"><b data-i18n="incComing">Coming later:</b> <span data-i18n="incImgSoon">GIF maker, remove object, restore old photos, image-to-text.</span></p>
+        </div>
+        <div class="inc-col">
+          <h3><span class="dot" style="background:var(--violet)"></span><span data-i18n="tabMore">More tools</span></h3>
+          <p class="inc-count" data-i18n="incMoreCount">9 tools · all work now</p>
+          <ul>
+            <li>QR code generator</li>
+            <li>Word counter &amp; text case converter</li>
+            <li>Password generator</li>
+            <li>Create &amp; extract ZIP</li>
+            <li>Unit converter, JSON formatter, image-to-Base64</li>
+          </ul>
+          <p class="inc-soon" data-i18n="incMoreNote">Everyday helpers that round out the site — all free, all in your browser.</p>
+        </div>
+      </div>
+      <div class="inc-foot">
+        <p class="inc-basic" data-i18n="incBasic">A few live tools are basic versions for now — PDF to Word is text-level and the background remover works best on plain backgrounds. Stronger versions come in later phases.</p>
+        <div class="inc-also">
+          <span data-i18n="incAlso">Also on this page:</span>
+          <a href="#tools" data-i18n="navTools">All tools</a>
+          <a href="#stats" data-i18n="navStats">Traffic plan</a>
+          <a href="#languages" data-i18n="navLang">Languages</a>
+          <a href="#extension" data-i18n="navExt">Extension</a>
+          <a href="#domain" data-i18n="navDomain">Domain</a>
+          <a href="#roadmap" data-i18n="incRoadmap">Launch plan</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <section class="block" id="tools">
+    <div class="sec-head">
+      <div>
+        <h2 data-i18n="allTools">All tools, one place</h2>
+        <p data-i18n="allToolsSub">The full planned catalogue — everything iLovePDF and iLoveIMG offer, plus extras they don't have: ID card to PDF, exact-KB compression, photo &amp; signature resizers, metadata remover. Tools marked “Works now” run in your browser today; “Phase 2–3” tools are coming later.</p>
+      </div>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Tool category">
+      <button type="button" data-cat="all" aria-pressed="true"><span data-i18n="tabAll">All tools</span><span class="cnt" data-cnt="all"></span></button>
+      <button type="button" data-cat="pdf" aria-pressed="false"><span data-i18n="tabPdf">PDF &amp; documents</span><span class="cnt" data-cnt="pdf"></span></button>
+      <button type="button" data-cat="image" aria-pressed="false"><span data-i18n="tabImg">Images &amp; photos</span><span class="cnt" data-cnt="image"></span></button>
+      <button type="button" data-cat="more" aria-pressed="false"><span data-i18n="tabMore">More tools</span><span class="cnt" data-cnt="more"></span></button>
+    </div>
+    <div class="legend">
+      <span><b class="badge b-live">Works now</b> <span data-i18n="legLive">runs in your browser, free</span></span>
+      <span><b class="badge b-wedge">Exact size</b> <span data-i18n="legWedge">our traffic wedge</span></span>
+      <span><b class="badge b-extra">Extra</b> <span data-i18n="legExtra">not on iLovePDF</span></span>
+      <span><b class="badge b-soon">Phase 2–3</b> <span data-i18n="legSoon">needs a server or AI model</span></span>
+    </div>
+    <div id="catalogue"></div>
+    <div class="empty" id="noResults" hidden>
+      <p><strong>No tool matches that search yet.</strong></p>
+      <p>Try “merge”, “compress”, “jpg to pdf” or “background”.</p>
+    </div>
+  </section>
+
+  <section id="workspace" aria-live="polite"></section>
+</main>
+
+<main class="wrap info-main">
+  <section class="block" id="stats">
+    <div class="sec-head">
+      <div>
+        <h2>The traffic opportunity, in numbers</h2>
+        <p>Demand for these tools is proven and enormous — but the top keywords belong to giants. Our plan wins the smaller, exact-need searches first, then grows. All figures are third-party estimates (Semrush, Oct–Nov 2026), not guarantees.</p>
+      </div>
+    </div>
+    <div class="panels">
+      <div class="panel">
+        <h3>How big the leaders are</h3>
+        <div class="bar-row"><span class="lbl">iLovePDF</span><span class="track"><i style="width:100%;background:var(--red)"></i></span><span class="val">303M/mo</span></div>
+        <div class="bar-row"><span class="lbl">Smallpdf</span><span class="track"><i style="width:15.5%;background:var(--blue)"></i></span><span class="val">47M/mo</span></div>
+        <div class="bar-row"><span class="lbl">Sejda</span><span class="track"><i style="width:8.2%;background:var(--teal)"></i></span><span class="val">25M/mo</span></div>
+        <p>iLovePDF's top countries are India (18%), the US (10%) and Brazil (8%). Even 0.1% of this market is 300,000 visits a month.</p>
+        <p class="src">Source: Semrush traffic estimates, Oct 2026, compiled in our research notes of 20 Dec 2026.</p>
+      </div>
+      <div class="panel">
+        <h3>Searches we target first</h3>
+        <div class="bar-row"><span class="lbl">JPG to PDF</span><span class="track"><i style="width:100%;background:var(--red)"></i></span><span class="val">5.65M/mo</span></div>
+        <div class="bar-row"><span class="lbl">Merge PDF</span><span class="track"><i style="width:30%;background:var(--blue)"></i></span><span class="val">1.7M*</span></div>
+        <div class="bar-row"><span class="lbl">Compress PDF</span><span class="track"><i style="width:28%;background:var(--teal)"></i></span><span class="val">1.6M*</span></div>
+        <div class="bar-row"><span class="lbl">PNG to PDF</span><span class="track"><i style="width:22%;background:var(--violet)"></i></span><span class="val">1.22M/mo</span></div>
+        <div class="bar-row"><span class="lbl">HEIC to JPG</span><span class="track"><i style="width:9%;background:var(--amber)"></i></span><span class="val">218K†</span></div>
+        <p>“Compress PDF to 50/100/200KB” phrases alone draw ~542K searches a month in India — and exam-form photo resizing is a need millions of applicants in Pakistan and India repeat every year.</p>
+        <p class="src">* India only. † US only — smaller, but US visitors earn roughly 3× more in ads. Estimates, Semrush 2026.</p>
+      </div>
+      <div class="panel">
+        <h3>What the traffic could earn</h3>
+        <ul>
+          <li><b>10,000 visitors/mo</b> ≈ $14–42/mo in ads</li>
+          <li><b>100,000 visitors/mo</b> ≈ $144–420/mo</li>
+          <li><b>1,000,000 visitors/mo</b> ≈ $1,440–4,200/mo</li>
+        </ul>
+        <p>The high end is a mostly US/UK/EU audience; the low end is worldwide. No income is promised — traffic comes first, ads are added once the site has real users and passes AdSense review.</p>
+        <p><b>Why it stays cheap to run:</b> tools run in the visitor's browser, so there is no file storage and almost no server cost. Evergreen tools need no daily updates — only occasional checks and new tools.</p>
+      </div>
+    </div>
+    <div class="panels">
+      <div class="panel">
+        <h3>Where we target, in order</h3>
+        <ul>
+          <li><b>India</b> — biggest volume for almost every PDF tool.</li>
+          <li><b>Pakistan</b> — home advantage; far less competition for FPSC / PPSC / NTS photo &amp; signature size pages.</li>
+          <li><b>Brazil, Spanish-speaking countries, Indonesia</b> — huge demand, less competition than English (see languages below).</li>
+          <li><b>USA / UK</b> — HEIC-to-JPG and WebP tools pull visitors whose ad clicks pay ~3× more.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>How people will find us</h3>
+        <ul>
+          <li><b>Google:</b> one page per tool, plus one per exact need (“compress pdf to 200kb”, “photo resize for PPSC”), in 4 languages.</li>
+          <li><b>Social videos:</b> a 20–30 second faceless demo per tool on Facebook &amp; Instagram, link in bio — traffic new rivals don't have.</li>
+          <li><b>The extension:</b> a pinned toolbar button brings people back without another Google search.</li>
+          <li><b>Honest timeline:</b> months 1–3 indexing + first social users; months 3–6 exact-need pages start ranking. A slow-build asset, not quick money.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="languages">
+    <div class="sec-head">
+      <div>
+        <h2>Four languages from day one</h2>
+        <p>Tool sites are evergreen, and non-English searches face far less competition. We build each tool once and publish it in English, Spanish, Portuguese and Indonesian — try the EN / ES / PT / ID switch at the top of this page.</p>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <table>
+        <thead><tr><th>#</th><th>Language</th><th>Evidence</th><th>Ad money</th><th>Chance of traffic</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="rank">1</td><td><b>Portuguese</b> (Brazil)</td>
+            <td data-l="Evidence">Brazil sends iLovePDF ~23.4M visits/mo; “converter pdf em word” ≈ 413K searches/mo at low difficulty. One huge country, one language.</td>
+            <td data-l="Ad money"><span class="pill pill-md">Medium</span></td>
+            <td data-l="Chance"><span class="pill pill-hi">Highest</span></td>
+          </tr>
+          <tr>
+            <td class="rank">2</td><td><b>Spanish</b> (Mexico, Colombia, Peru, Argentina, Spain)</td>
+            <td data-l="Evidence">Mexico ~12M iLovePDF visits/mo; “convertir pdf a word” ≈ 569K/mo (Mexico), “unir pdf” ≈ 338K/mo (Spain). Biggest pool — but iLovePDF is a Spanish company, so top terms are contested.</td>
+            <td data-l="Ad money"><span class="pill pill-md">Medium–high</span></td>
+            <td data-l="Chance"><span class="pill pill-hi">Medium–high</span></td>
+          </tr>
+          <tr>
+            <td class="rank">3</td><td><b>Indonesian</b></td>
+            <td data-l="Evidence">Indonesia sends iLovePDF ~18.2M visits/mo and is ~7% of Smallpdf's traffic. Very large volume, growing local competition.</td>
+            <td data-l="Ad money"><span class="pill pill-lo">Volume tier</span></td>
+            <td data-l="Chance"><span class="pill pill-hi">Medium–high</span></td>
+          </tr>
+          <tr>
+            <td class="rank">4</td><td><b>English</b> (India, Pakistan, US, UK)</td>
+            <td data-l="Evidence">Largest total demand, hardest competition. We win exact-need pages (exact KB, exam presets, ID card PDF) instead of head keywords.</td>
+            <td data-l="Ad money"><span class="pill pill-md">Mixed</span></td>
+            <td data-l="Chance"><span class="pill pill-md">Medium</span></td>
+          </tr>
+          <tr>
+            <td class="rank">—</td><td><b>Phase 2:</b> Vietnamese, Arabic</td>
+            <td data-l="Evidence">Vietnam is ~7% of Smallpdf traffic; Arabic demand concentrates in Saudi Arabia, Egypt and the UAE but RTL and dialect variants make it harder. Urdu/Hindi pages are skipped — those users search tool names in English.</td>
+            <td data-l="Ad money"><span class="pill pill-lo">Later</span></td>
+            <td data-l="Chance"><span class="pill pill-lo">Phase 2</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="src">20 launch tools × 4 languages = 80 ranking pages (e.g. /merge-pdf, /es/unir-pdf, /pt/juntar-pdf, /id/gabung-pdf) with hreflang tags. Figures: Semrush estimates, Nov 2026.</p>
+    </div>
+  </section>
+
+  <section class="block" id="extension">
+    <div class="sec-head">
+      <div>
+        <h2>The browser extension: free, no sign-up</h2>
+        <p>One all-in-one Chrome extension turns one-time Google visitors into repeat users. iLovePDF's extension has ~60,000 users — proof of demand, and small next to website traffic, so ours is a retention channel, not the main source.</p>
+      </div>
+    </div>
+    <div class="panels">
+      <div class="browser-mock" aria-label="Preview of the planned extension popup">
+        <div class="browser-bar"><i></i><i></i><i></i><span class="url">right-click an image…</span></div>
+        <div class="ext-pop">
+          <h4>FileNiva Tools</h4>
+          <p>No sign-up · files never leave your device</p>
+          <div class="ext-grid">
+            <span><i class="dot" style="background:var(--red)"></i>Merge PDF</span>
+            <span><i class="dot" style="background:var(--red)"></i>Compress PDF</span>
+            <span><i class="dot" style="background:var(--teal)"></i>Compress image</span>
+            <span><i class="dot" style="background:var(--teal)"></i>Remove background</span>
+            <span><i class="dot" style="background:var(--blue)"></i>JPG to PDF</span>
+            <span><i class="dot" style="background:var(--violet)"></i>QR generator</span>
+          </div>
+          <p style="margin-top:13px">Right-click any image → compress, convert, remove background. Right-click a PDF link → compress or merge. Works offline for browser tools.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Extension plan</h3>
+        <ul>
+          <li><b>One extension, not many</b> — new Chrome Web Store publishers get only 2 slots; one strong all-in-one wins. Chrome first (also Edge, Brave, Opera); Firefox in phase 2.</li>
+          <li><b>No sign-up, no upload, minimal permissions</b> — our trust message against competitors, and it makes Google's review faster.</li>
+          <li><b>Cost:</b> one-time $5 Chrome Web Store developer fee, no yearly fee. Review takes days to a few weeks, so submit early.</li>
+          <li><b>Money:</b> keep the extension clean (no ads inside); it sends people to the website's full tools where ads live.</li>
+          <li><b>Listing in 4 languages:</b> “PDF &amp; Image Tools — Merge, Compress, Convert (No Sign-Up)”.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="domain">
+    <div class="sec-head">
+      <div>
+        <h2>Should we choose the domain now? Yes.</h2>
+        <p>The website, extension and social pages must carry one name from day one, domain age helps trust, and a good name can be taken any day. Cost is small (~$11–12/year for a .com).</p>
+      </div>
+    </div>
+    <div class="callout">
+      <div>
+        <p class="phase-num" style="color:#ffb02e">RECOMMENDED NAME</p>
+        <div class="domain-big">fileniva.com</div>
+        <p style="margin-top:12px">“File” is clear in every language we target; “niva” makes it a brand. Short, easy to say and spell in English, Spanish, Portuguese and Indonesian — and no copy of “iLovePDF”, so no trademark risk.</p>
+        <p>Checked 20 Dec 2026: it <b>appears available</b> (final confirm at registrar checkout). Backups also appearing available: <b>filearo.com</b>, <b>fileeka.com</b>, docora.app.</p>
+        <p>The free .tech promo code was tested live and rejected (“Coupon is not active”; renewal would be $29.99/yr) — so we don't pay for .tech. The .com is the main domain.</p>
+      </div>
+      <div class="domain-box">
+        <strong>Next steps once the name is picked</strong>
+        <ul>
+          <li>Register in your own registrar account (Porkbun or Cloudflare), auto-renew ON, privacy ON, skip upsells.</li>
+          <li>Same day: claim matching Instagram, Facebook, YouTube and TikTok handles.</li>
+          <li>Quick trademark sanity check before printing the name everywhere.</li>
+          <li>Build the site + extension under that name; submit the extension early (review can take weeks).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="roadmap">
+    <div class="sec-head">
+      <div>
+        <h2>Launch in phases — quality first</h2>
+        <p>20 good tools beat 70 broken ones. Everything marked “Works now” above already runs in this page; the rest is sequenced by cost and difficulty.</p>
+      </div>
+    </div>
+    <div class="panels">
+      <div class="panel">
+        <p class="phase-num">PHASE 1 — LAUNCH</p>
+        <h3>20 browser tools × 4 languages</h3>
+        <p>Merge, split, organize, compress PDF + exact-KB pages, JPG/PNG to PDF, PDF to JPG, rotate, remove/extract pages, watermark, page numbers, sign, scan to PDF, ID card to PDF · compress image + exact-KB, resize, photo/signature resizer, passport maker, convert (JPG/PNG/WebP/HEIC), crop, metadata viewer/remover, background remover, social resizer.</p>
+      </div>
+      <div class="panel">
+        <p class="phase-num">PHASE 2 — DEPTH</p>
+        <h3>Editing &amp; OCR</h3>
+        <p>Stronger versions of tools that already work in basic form here (full Edit PDF with shapes &amp; images, true redaction, AI upscale), plus OCR (scanned → searchable), extract images from PDF, GIF maker, protect/unlock PDF, image-to-text — and the Firefox extension and Vietnamese/Arabic pages.</p>
+      </div>
+      <div class="panel">
+        <p class="phase-num">PHASE 3 — WHEN ADS EARN</p>
+        <h3>Server &amp; AI tools</h3>
+        <p>High-quality PDF to Word/Excel/PowerPoint, Office to PDF, AI summarizer, chat with PDF, translate PDF, object remover, photo restore — these cost money per use, so they wait until ad revenue covers them. Small “More tools” (QR, word counter, password, ZIP) round out the site without diluting the file + image focus.</p>
+      </div>
+    </div>
+    <div class="panels">
+      <div class="panel">
+        <h3>Extra suggestions beyond iLovePDF</h3>
+        <ul>
+          <li><b>Exact-KB pages</b> — “compress pdf to 200kb”, “image to 20kb” for form uploads.</li>
+          <li><b>ID card to PDF</b> — CNIC / Aadhaar / KTP front + back on one page.</li>
+          <li><b>Exam presets</b> — FPSC, PPSC, SSC, UPSC photo &amp; signature sizes.</li>
+          <li><b>Privacy tools</b> — EXIF/location remover, PDF metadata remover, blur face &amp; number plate.</li>
+          <li><b>Passport photo maker</b> with printable sheet; <b>social resizer</b> (IG, YouTube, WhatsApp DP).</li>
+          <li><b>PDF to Markdown</b> for the AI era; <b>scan to PDF</b> from the phone camera.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Why this can win some searches</h3>
+        <ul>
+          <li>Exact-need pages the big sites ignore.</li>
+          <li>4 languages from day one, including Portuguese and Indonesian pages rivals do badly.</li>
+          <li>Files stay in the browser — private and fast, a real selling point vs upload sites.</li>
+          <li>Faceless demo videos for every tool — traffic new rivals don't have.</li>
+          <li>No sign-up anywhere, website or extension — the friction competitors keep.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <strong style="color:var(--ink)">FileNiva</strong> — PDF &amp; image tools that run in your browser.<br>
+      No sign-up. No upload. Your files never leave your device.
+    </div>
+    <div>
+      Traffic figures are third-party estimates (Semrush, Oct–Nov 2026) from research dated 20 Dec 2026.<br>
+      Domain availability was checked 20 Dec 2026 and must be confirmed at checkout. Nothing is purchased yet.
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* ================= icons ================= */
+var ICONS={
+ merge:'<path d="M8 3v6a4 4 0 0 0 4 4h8"/><path d="M8 21v-6"/><path d="M16 17l4 4-4 4" transform="translate(-4 -4)"/><circle cx="8" cy="3" r="0"/>',
+ split:'<path d="M12 3v18"/><path d="M7 8L3 12l4 4"/><path d="M17 8l4 4-4 4"/>',
+ pages:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+ rotate:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/>',
+ crop:'<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
+ compress:'<path d="M8 3H3v5"/><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M16 21h5v-5"/><path d="M3 3l6 6M21 3l-6 6M3 21l6-6M21 21l-6-6"/>',
+ convert:'<path d="M4 7h13"/><path d="M13 3l4 4-4 4"/><path d="M20 17H7"/><path d="M11 21l-4-4 4-4"/>',
+ image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+ shield:'<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ text:'<path d="M5 6V4h14v2"/><path d="M12 4v16"/><path d="M9 20h6"/>',
+ edit:'<path d="M17 3l4 4L8 20l-5 1 1-5L17 3z"/>',
+ sign:'<path d="M3 17c3-6 5-9 6-9s-1 7 1 7 4-8 6-8 1 6 5 6"/><path d="M3 21h18"/>',
+ scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/>',
+ id:'<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2.2"/><path d="M5.5 17c.6-1.6 4.4-1.6 5 0M14 9h5M14 13h5"/>',
+ spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9L19 15z"/>',
+ eye:'<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+ resize:'<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7M3 21l7-7"/>',
+ drop:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',
+ palette:'<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="15.5" cy="10" r="1.2"/><path d="M12 21a2.5 2.5 0 0 1 0-5h2a4 4 0 0 0 4-4"/>',
+ qr:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/>',
+ key:'<circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5L21 2M16 7l3 3M13.5 9.5l2.5 2.5"/>',
+ zip:'<path d="M6 3h12v18H6z"/><path d="M12 3v3M12 9v3M12 15v3"/>',
+ ruler:'<path d="M3 17L17 3l4 4L7 21l-4-4z"/><path d="M8 16l1.5 1.5M11 13l1.5 1.5M14 10l1.5 1.5"/>',
+ code:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>',
+ book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+ stamp:'<path d="M9 21h6M5 21h14"/><path d="M12 3a3 3 0 0 1 3 3c0 3-2 4-2 7h-2c0-3-2-4-2-7a3 3 0 0 1 3-3z"/><path d="M5 17h14v4H5z"/>',
+ blur:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" stroke-dasharray="3 4"/><circle cx="12" cy="12" r="10" stroke-dasharray="2 5"/>',
+ grid:'<rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/>',
+ compare:'<rect x="3" y="4" width="8" height="16" rx="1"/><rect x="13" y="4" width="8" height="16" rx="1"/><path d="M6 9h2M15 9h2M6 13h2"/>',
+ form:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 13h5"/><path d="M8 18l2-2 2 2"/>',
+ repair:'<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/>',
+ lang:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>',
+ chat:'<path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 11h.01M12.5 11h.01M16.5 11h.01"/>',
+ table:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M10 4v16M17 4v16"/>'
+};
+function icon(name,color,bg){
+  return '<span class="tile" style="background:'+bg+';color:'+color+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||ICONS.pages)+'</svg></span>';
+}
+
+/* ================= i18n (UI chrome; tool pages localise the same way) ================= */
+var I18N={
+ en:{brandSub:"PDF & IMAGE TOOLS",navTools:"All tools",navStats:"Traffic plan",navLang:"Languages",navExt:"Extension",navDomain:"Domain",
+  heroA:"PDF & image tools, growing in phases.",heroB:"No sign-up. No upload.",
+  heroLede:"Merge, compress, convert and edit files right in your browser. Your files never leave your device — so it is private, fast, and free.",
+  searchPh:"What do you want to do? e.g. compress pdf to 200kb",searchBtn:"Search",
+  ptPrivate:"Files stay on your device",ptNoSignup:"No account, ever",ptLangs:"English · Español · Português · Indonesia",
+  popular:"MOST USED",popularNote:"Exact-size tools big sites ignore — compress to 20KB, 50KB, 100KB or 200KB for exam and job forms — are our way in.",
+  allTools:"All tools, one place",
+  allToolsSub:"The full planned catalogue — everything iLovePDF and iLoveIMG offer, plus extras they don't have. Tools marked “Works now” run in your browser today; “Phase 2–3” tools are coming later.",
+  tabAll:"All tools",tabPdf:"PDF & documents",tabImg:"Images & photos",tabMore:"More tools",
+  legLive:"runs in your browser, free",legWedge:"our traffic wedge",legExtra:"not on iLovePDF",legSoon:"needs a server or AI model",
+  incTitle:"What's included",
+  incSub:"95 tools in total — 77 work right now in your browser, 18 arrive in Phase 2–3. No sign-up, and your files never leave your device.",
+  incTools:"tools in total",incLive:"work now",incSoon:"coming in Phase 2–3",
+  incPdfCount:"50 tools · 37 work now",incImgCount:"36 tools · 31 work now",incMoreCount:"9 tools · all work now",
+  incComing:"Coming later:",
+  incPdfSoon:"OCR, Excel & PowerPoint conversions, protect/unlock PDF, AI summarizer and chat with PDF.",
+  incImgSoon:"GIF maker, remove object, restore old photos, image-to-text.",
+  incMoreNote:"Everyday helpers that round out the site — all free, all in your browser.",
+  incBasic:"A few live tools are basic versions for now — PDF to Word is text-level and the background remover works best on plain backgrounds. Stronger versions come in later phases.",
+  incAlso:"Also on this page:",incRoadmap:"Launch plan"},
+ es:{brandSub:"HERRAMIENTAS PDF E IMAGEN",navTools:"Herramientas",navStats:"Tráfico",navLang:"Idiomas",navExt:"Extensión",navDomain:"Dominio",
+  heroA:"Herramientas PDF e imagen, por fases.",heroB:"Sin registro. Sin subir archivos.",
+  heroLede:"Une, comprime, convierte y edita archivos en tu navegador. Tus archivos nunca salen de tu dispositivo: privado, rápido y gratis.",
+  searchPh:"¿Qué quieres hacer? ej. unir pdf, comprimir pdf",searchBtn:"Buscar",
+  ptPrivate:"Los archivos quedan en tu dispositivo",ptNoSignup:"Sin cuenta, nunca",ptLangs:"English · Español · Português · Indonesia",
+  popular:"MÁS USADOS",popularNote:"Tamaños exactos que los sitios grandes ignoran: comprimir a 20KB, 50KB, 100KB o 200KB para formularios.",
+  allTools:"Todas las herramientas, un solo lugar",
+  allToolsSub:"El catálogo completo planeado: todo lo de iLovePDF e iLoveIMG, más extras. “Works now” funciona hoy en tu navegador; “Phase 2–3” llega después.",
+  tabAll:"Todas",tabPdf:"PDF y documentos",tabImg:"Imágenes y fotos",tabMore:"Más herramientas",
+  legLive:"funciona en tu navegador, gratis",legWedge:"nuestra ventaja",legExtra:"no está en iLovePDF",legSoon:"necesita servidor o IA",
+  incTitle:"Qué incluye",
+  incSub:"95 herramientas en total: 77 funcionan ahora en tu navegador y 18 llegan en las fases 2–3. Sin registro, y tus archivos nunca salen de tu dispositivo.",
+  incTools:"herramientas en total",incLive:"funcionan ahora",incSoon:"llegan en fases 2–3",
+  incPdfCount:"50 herramientas · 37 funcionan ahora",incImgCount:"36 herramientas · 31 funcionan ahora",incMoreCount:"9 herramientas · todas funcionan ahora",
+  incComing:"Próximamente:",
+  incPdfSoon:"OCR, conversiones Excel y PowerPoint, proteger/desbloquear PDF, resumen con IA y chat con PDF.",
+  incImgSoon:"Creador de GIF, eliminar objetos, restaurar fotos antiguas, imagen a texto.",
+  incMoreNote:"Ayudas de cada día que completan el sitio: gratis y en tu navegador.",
+  incBasic:"Algunas herramientas actuales son versiones básicas: PDF a Word es a nivel de texto y el eliminador de fondo funciona mejor con fondos simples. Las versiones mejores llegan en fases posteriores.",
+  incAlso:"También en esta página:",incRoadmap:"Plan de lanzamiento"},
+ pt:{brandSub:"FERRAMENTAS PDF E IMAGEM",navTools:"Ferramentas",navStats:"Tráfego",navLang:"Idiomas",navExt:"Extensão",navDomain:"Domínio",
+  heroA:"Ferramentas de PDF e imagem, por fases.",heroB:"Sem cadastro. Sem upload.",
+  heroLede:"Junte, comprima, converta e edite arquivos no seu navegador. Seus arquivos nunca saem do seu aparelho: privado, rápido e grátis.",
+  searchPh:"O que você quer fazer? ex. juntar pdf, comprimir pdf",searchBtn:"Buscar",
+  ptPrivate:"Os arquivos ficam no seu aparelho",ptNoSignup:"Sem conta, nunca",ptLangs:"English · Español · Português · Indonesia",
+  popular:"MAIS USADOS",popularNote:"Tamanhos exatos que os sites grandes ignoram: comprimir para 20KB, 50KB, 100KB ou 200KB para formulários.",
+  allTools:"Todas as ferramentas, um só lugar",
+  allToolsSub:"O catálogo completo planejado: tudo do iLovePDF e iLoveIMG, mais extras. “Works now” funciona hoje no seu navegador; “Phase 2–3” vem depois.",
+  tabAll:"Todas",tabPdf:"PDF e documentos",tabImg:"Imagens e fotos",tabMore:"Mais ferramentas",
+  legLive:"funciona no seu navegador, grátis",legWedge:"nossa vantagem",legExtra:"não tem no iLovePDF",legSoon:"precisa de servidor ou IA",
+  incTitle:"O que está incluído",
+  incSub:"95 ferramentas no total — 77 funcionam agora no seu navegador e 18 chegam nas fases 2–3. Sem cadastro, e seus arquivos nunca saem do seu aparelho.",
+  incTools:"ferramentas no total",incLive:"funcionam agora",incSoon:"chegam nas fases 2–3",
+  incPdfCount:"50 ferramentas · 37 funcionam agora",incImgCount:"36 ferramentas · 31 funcionam agora",incMoreCount:"9 ferramentas · todas funcionam agora",
+  incComing:"Em breve:",
+  incPdfSoon:"OCR, conversões Excel e PowerPoint, proteger/desbloquear PDF, resumo com IA e chat com PDF.",
+  incImgSoon:"Criador de GIF, remover objetos, restaurar fotos antigas, imagem para texto.",
+  incMoreNote:"Ajudas do dia a dia que completam o site — grátis, no seu navegador.",
+  incBasic:"Algumas ferramentas atuais são versões básicas: PDF para Word é em nível de texto e o removedor de fundo funciona melhor em fundos simples. Versões melhores chegam nas próximas fases.",
+  incAlso:"Também nesta página:",incRoadmap:"Plano de lançamento"},
+ id:{brandSub:"ALAT PDF & GAMBAR",navTools:"Semua alat",navStats:"Rencana trafik",navLang:"Bahasa",navExt:"Ekstensi",navDomain:"Domain",
+  heroA:"Alat PDF & gambar, bertahap.",heroB:"Tanpa daftar. Tanpa unggah.",
+  heroLede:"Gabung, kompres, konversi, dan edit file langsung di browser. File Anda tidak pernah meninggalkan perangkat: privat, cepat, dan gratis.",
+  searchPh:"Mau apa? mis. gabung pdf, kompres pdf",searchBtn:"Cari",
+  ptPrivate:"File tetap di perangkat Anda",ptNoSignup:"Tanpa akun, selamanya",ptLangs:"English · Español · Português · Indonesia",
+  popular:"PALING SERING DIPAKAI",popularNote:"Ukuran tepat yang diabaikan situs besar: kompres ke 20KB, 50KB, 100KB, atau 200KB untuk formulir.",
+  allTools:"Semua alat, satu tempat",
+  allToolsSub:"Katalog lengkap yang direncanakan: semua dari iLovePDF dan iLoveIMG, plus ekstra. “Works now” berjalan hari ini di browser Anda; “Phase 2–3” menyusul.",
+  tabAll:"Semua alat",tabPdf:"PDF & dokumen",tabImg:"Gambar & foto",tabMore:"Alat lainnya",
+  legLive:"berjalan di browser, gratis",legWedge:"keunggulan kami",legExtra:"tidak ada di iLovePDF",legSoon:"perlu server atau AI",
+  incTitle:"Apa saja isinya",
+  incSub:"95 alat total — 77 berfungsi sekarang di browser Anda, 18 menyusul di Fase 2–3. Tanpa daftar, dan file Anda tidak pernah meninggalkan perangkat.",
+  incTools:"alat total",incLive:"berfungsi sekarang",incSoon:"menyusul Fase 2–3",
+  incPdfCount:"50 alat · 37 berfungsi sekarang",incImgCount:"36 alat · 31 berfungsi sekarang",incMoreCount:"9 alat · semua berfungsi sekarang",
+  incComing:"Segera hadir:",
+  incPdfSoon:"OCR, konversi Excel & PowerPoint, kunci/buka PDF, ringkasan AI, dan chat dengan PDF.",
+  incImgSoon:"Pembuat GIF, hapus objek, pulihkan foto lama, gambar ke teks.",
+  incMoreNote:"Alat bantu harian pelengkap situs — gratis, langsung di browser.",
+  incBasic:"Beberapa alat saat ini masih versi dasar: PDF ke Word berbasis teks dan penghapus latar terbaik untuk latar polos. Versi yang lebih kuat menyusul di fase berikutnya.",
+  incAlso:"Juga di halaman ini:",incRoadmap:"Rencana peluncuran"}
+};
+
+/* ================= tool catalogue ================= */
+function sel(k,label,opts,def,hint){return{k:k,label:label,type:"select",options:opts,def:def,hint:hint};}
+function num(k,label,def,hint){return{k:k,label:label,type:"number",def:def,hint:hint};}
+function txt(k,label,def,hint){return{k:k,label:label,type:"text",def:def,hint:hint};}
+function rng(k,label,min,max,def,hint){return{k:k,label:label,type:"range",min:min,max:max,def:def,hint:hint};}
+function col(k,label,def){return{k:k,label:label,type:"color",def:def};}
+function chk(k,label,def){return{k:k,label:label,type:"checkbox",def:!!def};}
+function area(k,label,def,hint){return{k:k,label:label,type:"textarea",def:def,hint:hint};}
+function T(id,name,cat,section,desc,engine,o){
+  o=o||{};
+  return{id:id,name:name,cat:cat,section:section,desc:desc,engine:engine,
+    accept:o.accept||"",multiple:!!o.multiple,phase:o.phase||1,badges:o.badges||[],
+    icon:o.icon||"pages",options:o.options||[],keywords:o.keywords||"",capture:o.capture||"",
+    noFile:!!o.noFile,signPad:!!o.signPad,soonNote:o.soonNote||""};
+}
+var PDF=".pdf,application/pdf", IMG="image/*,.heic,.heif";
+var TOOLS=[
+/* ---- PDF: organize ---- */
+T("merge-pdf","Merge PDF","pdf","Organize PDF","Combine several PDFs into one file, in the order you add them.","mergePdf",
+ {accept:PDF,multiple:true,icon:"merge",badges:["hot"],keywords:"unir pdf juntar pdf gabung pdf combine join"}),
+T("split-pdf","Split PDF","pdf","Organize PDF","Pull out page ranges like 1-3, 5 into a new PDF.","splitPdf",
+ {accept:PDF,icon:"split",keywords:"separar pdf dividir pdf pisah pdf",
+  options:[txt("ranges","Pages to keep","1-3","Use ranges and commas, e.g. 1-3, 5, 8-10")]}),
+T("organize-pdf","Organize PDF","pdf","Organize PDF","Reorder, repeat or drop pages by listing the new order.","organizePdf",
+ {accept:PDF,icon:"grid",keywords:"reorder rearrange",
+  options:[txt("order","New page order","3,1,2","Page numbers in the order you want them")]}),
+T("remove-pages","Remove PDF Pages","pdf","Organize PDF","Delete the pages you don't need.","removePages",
+ {accept:PDF,icon:"trash",options:[txt("ranges","Pages to remove","2","e.g. 2, 4-6")]}),
+T("extract-pages","Extract PDF Pages","pdf","Organize PDF","Save selected pages as their own PDF.","splitPdf",
+ {accept:PDF,icon:"pages",options:[txt("ranges","Pages to extract","1","e.g. 1, 3-5")]}),
+T("rotate-pdf","Rotate PDF","pdf","Organize PDF","Turn every page 90°, 180° or 270°.","rotatePdf",
+ {accept:PDF,icon:"rotate",keywords:"girar pdf rotar",
+  options:[sel("deg","Rotate by",["90","180","270"],"90")]}),
+T("crop-pdf","Crop PDF","pdf","Organize PDF","Trim margins from every page by a percentage.","cropPdf",
+ {accept:PDF,icon:"crop",options:[rng("margin","Trim each side (%)",0,40,10)]}),
+T("scan-to-pdf","Scan to PDF","pdf","Organize PDF","Phone camera or photos → one clean PDF. Built for mobile users.","imagesToPdf",
+ {accept:"image/*",multiple:true,capture:"environment",icon:"scan",badges:["extra"],keywords:"escanear scan camera",
+  options:[sel("size","Page size",["A4","Letter","Fit image"],"A4"),rng("quality","Image quality",40,100,85)]}),
+T("id-card-pdf","ID Card to PDF","pdf","Organize PDF","Front + back of a CNIC, Aadhaar or KTP card on one page.","idCardPdf",
+ {accept:IMG,multiple:true,icon:"id",badges:["extra","wedge"],keywords:"cnic aadhaar ktp identity card front back",
+  options:[txt("label","Label under card (optional)","","e.g. CNIC — front and back")]}),
+/* ---- PDF: optimize ---- */
+T("compress-pdf","Compress PDF","pdf","Optimize PDF","Shrink a PDF by re-rendering pages at a lighter quality.","compressPdf",
+ {accept:PDF,icon:"compress",badges:["hot"],keywords:"comprimir pdf kompres pdf reduce size",
+  options:[sel("level","Compression",["Light (best quality)","Balanced","Strong (smallest)"],"Balanced")]}),
+T("compress-pdf-exact","Compress PDF to Exact KB","pdf","Optimize PDF","Hit 100KB, 200KB, 500KB or 1MB for form uploads that reject big files.","compressPdfExact",
+ {accept:PDF,icon:"compress",badges:["wedge","hot"],keywords:"compress pdf to 100kb 200kb 500kb 1mb exact size",
+  options:[sel("target","Target size (KB)",["100","200","500","1024"],"200")]}),
+T("repair-pdf","Repair PDF","pdf","Optimize PDF","Rebuild a damaged PDF's structure so it opens again.","repairPdf",
+ {accept:PDF,icon:"repair"}),
+T("ocr-pdf","OCR PDF","pdf","Optimize PDF","Make scanned PDFs searchable and selectable.","soon",
+ {accept:PDF,icon:"text",phase:2,soonNote:"OCR runs a text-recognition model. It arrives in phase 2 as an in-browser AI tool, so files still never upload."}),
+T("flatten-pdf","Flatten PDF","pdf","Optimize PDF","Lock form fields and annotations into the page.","flattenPdf",
+ {accept:PDF,icon:"pages"}),
+T("grayscale-pdf","Grayscale PDF","pdf","Optimize PDF","Convert a colour PDF to black & white for cheap printing.","grayscalePdf",
+ {accept:PDF,icon:"drop",badges:["extra"]}),
+T("pdf-metadata","PDF Metadata Viewer & Remover","pdf","Optimize PDF","See title, author and dates hidden in a PDF — then strip them.","pdfMetadata",
+ {accept:PDF,icon:"eye",badges:["extra"],keywords:"privacy author remove metadata",
+  options:[chk("strip","Also download a cleaned copy (metadata removed)",true)]}),
+T("pdf-a","PDF to PDF/A","pdf","Optimize PDF","Archival PDF/A for long-term storage.","soon",
+ {accept:PDF,icon:"book",phase:3,soonNote:"True PDF/A validation needs a server engine; planned for phase 3 when ad revenue covers it."}),
+/* ---- PDF: convert to ---- */
+T("jpg-to-pdf","JPG to PDF","pdf","Convert to PDF","Turn JPG photos into one PDF, one image per page.","imagesToPdf",
+ {accept:".jpg,.jpeg,image/jpeg",multiple:true,icon:"image",badges:["hot"],keywords:"jpg a pdf foto ke pdf image to pdf",
+  options:[sel("size","Page size",["A4","Letter","Fit image"],"A4"),rng("quality","Image quality",40,100,90)]}),
+T("png-to-pdf","PNG to PDF","pdf","Convert to PDF","Turn PNG images into one PDF.","imagesToPdf",
+ {accept:".png,image/png",multiple:true,icon:"image",keywords:"png a pdf",
+  options:[sel("size","Page size",["A4","Letter","Fit image"],"A4"),rng("quality","Image quality",40,100,90)]}),
+T("image-to-pdf","Image to PDF","pdf","Convert to PDF","Any images (JPG, PNG, WebP, HEIC) into one PDF.","imagesToPdf",
+ {accept:IMG,multiple:true,icon:"image",keywords:"foto ke pdf imagen a pdf",
+  options:[sel("size","Page size",["A4","Letter","Fit image"],"A4"),rng("quality","Image quality",40,100,90)]}),
+T("word-to-pdf","Word to PDF","pdf","Convert to PDF","Basic in-browser conversion: text and headings from a .docx.","wordToPdf",
+ {accept:".docx",icon:"pages",keywords:"word a pdf docx to pdf"}),
+T("excel-to-pdf","Excel to PDF","pdf","Convert to PDF","Spreadsheet to PDF with layout preserved.","soon",
+ {accept:".xlsx,.xls",icon:"table",phase:3,soonNote:"Faithful spreadsheet layout needs a server converter; planned for phase 3."}),
+T("ppt-to-pdf","PowerPoint to PDF","pdf","Convert to PDF","Slides to PDF with layout preserved.","soon",
+ {accept:".pptx,.ppt",icon:"pages",phase:3,soonNote:"Faithful slide layout needs a server converter; planned for phase 3."}),
+T("html-to-pdf","HTML / Webpage to PDF","pdf","Convert to PDF","Save an HTML file's text as a clean PDF.","htmlToPdf",
+ {accept:".html,.htm,.txt",icon:"code",badges:["extra"]}),
+T("text-to-pdf","Text to PDF","pdf","Convert to PDF","Paste text, get a tidy PDF.","textToPdf",
+ {noFile:true,icon:"text",badges:["extra"],
+  options:[txt("title","Title","My document"),area("text","Your text","","Paste or type here…")]}),
+/* ---- PDF: convert from ---- */
+T("pdf-to-word","PDF to Word (DOCX)","pdf","Convert from PDF","Basic in-browser version: extracts the text into an editable .docx. High-layout version comes in phase 3.","pdfToWord",
+ {accept:PDF,icon:"pages",badges:["hot"],keywords:"pdf a word pdf ke word convertir pdf em word docx"}),
+T("pdf-to-excel","PDF to Excel","pdf","Convert from PDF","Tables from PDF into a spreadsheet.","soon",
+ {accept:PDF,icon:"table",phase:3,soonNote:"Reliable table detection needs a server engine; planned for phase 3. PDF to CSV below works today for simple tables."}),
+T("pdf-to-ppt","PDF to PowerPoint","pdf","Convert from PDF","Pages into editable slides.","soon",
+ {accept:PDF,icon:"pages",phase:3,soonNote:"Slide reconstruction needs a server engine; planned for phase 3."}),
+T("pdf-to-jpg","PDF to JPG","pdf","Convert from PDF","Every page as a JPG image (ZIP when there are several).","pdfToImages",
+ {accept:PDF,icon:"image",badges:["hot"],keywords:"pdf a jpg pdf ke jpg",
+  options:[sel("format","Image format",["JPG","PNG"],"JPG"),sel("scale","Resolution",["Normal (150 dpi)","High (300 dpi)","Screen (96 dpi)"],"Normal (150 dpi)"),rng("quality","JPG quality",40,100,90)]}),
+T("pdf-to-png","PDF to PNG","pdf","Convert from PDF","Every page as a crisp PNG image.","pdfToImages",
+ {accept:PDF,icon:"image",
+  options:[sel("format","Image format",["PNG","JPG"],"PNG"),sel("scale","Resolution",["Normal (150 dpi)","High (300 dpi)","Screen (96 dpi)"],"Normal (150 dpi)"),rng("quality","JPG quality",40,100,90)]}),
+T("pdf-to-text","PDF to Text","pdf","Convert from PDF","Extract all text from a PDF, page by page.","pdfToText",
+ {accept:PDF,icon:"text",badges:["extra"]}),
+T("pdf-to-markdown","PDF to Markdown","pdf","Convert from PDF","Text as Markdown — handy for notes and AI tools.","pdfToMarkdown",
+ {accept:PDF,icon:"code",badges:["extra"],keywords:"md ai chatgpt"}),
+T("pdf-to-csv","PDF to CSV","pdf","Convert from PDF","Simple tables and lines into a CSV spreadsheet file.","pdfToCsv",
+ {accept:PDF,icon:"table",badges:["extra"]}),
+T("extract-images-pdf","Extract Images from PDF","pdf","Convert from PDF","Pull the embedded photos out of a PDF.","soon",
+ {accept:PDF,icon:"image",phase:2,soonNote:"Planned for phase 2. Today, PDF to JPG renders each page as an image."}),
+/* ---- PDF: edit ---- */
+T("edit-pdf","Edit PDF (add text)","pdf","Edit PDF","Stamp text onto a page — notes, dates, corrections.","editPdf",
+ {accept:PDF,icon:"edit",keywords:"editar pdf",
+  options:[txt("text","Text to add","Approved"),num("page","Page number",1),sel("pos","Position",["Top left","Top right","Bottom left","Bottom right","Center"],"Bottom right"),num("size","Font size",16),col("color","Text colour","#e5322d")]}),
+T("watermark-pdf","Add Watermark","pdf","Edit PDF","Diagonal text watermark on every page.","watermarkPdf",
+ {accept:PDF,icon:"stamp",options:[txt("text","Watermark text","CONFIDENTIAL"),rng("opacity","Opacity (%)",5,80,25),num("size","Font size",54)]}),
+T("page-numbers","Add Page Numbers","pdf","Edit PDF","Number every page, your style.","pageNumbers",
+ {accept:PDF,icon:"pages",options:[sel("pos","Position",["Bottom center","Bottom right","Bottom left","Top center","Top right"],"Bottom center"),sel("style","Style",["1","Page 1","1 / total"],"Page 1"),num("start","Start at",1)]}),
+T("header-footer","Add Header / Footer","pdf","Edit PDF","A line of text at the top and bottom of every page.","headerFooter",
+ {accept:PDF,icon:"text",badges:["extra"],options:[txt("header","Header","","e.g. Company name"),txt("footer","Footer","","e.g. www.example.com")]}),
+T("sign-pdf","Sign PDF","pdf","Edit PDF","Draw your signature and place it on the document.","signPdf",
+ {accept:PDF,icon:"sign",signPad:true,keywords:"firmar pdf assinatura tanda tangan",
+  options:[num("page","Page number (0 = last page)",0),sel("pos","Position",["Bottom right","Bottom left","Bottom center"],"Bottom right")]}),
+T("fill-form","Fill PDF Form","pdf","Edit PDF","List the form fields in a PDF and fill them by name.","fillForm",
+ {accept:PDF,icon:"form",options:[area("values","Field values (one per line: name = value)","","Leave empty to just list the fields in your PDF.")]}),
+T("redact-pdf","Redact PDF","pdf","Edit PDF","Cover sensitive areas with black boxes (by % of page).","redactPdf",
+ {accept:PDF,icon:"blur",options:[num("page","Page number",1),rng("x","Box left (%)",0,95,10),rng("y","Box top (%)",0,95,10),rng("w","Box width (%)",2,100,50),rng("h","Box height (%)",1,60,8)]}),
+T("compare-pdf","Compare PDF","pdf","Edit PDF","See how much text two PDFs share and what differs.","comparePdf",
+ {accept:PDF,multiple:true,icon:"compare",badges:["extra"]}),
+T("booklet-pdf","Booklet Maker","pdf","Edit PDF","Reorder pages for saddle-stitch booklet printing.","bookletPdf",
+ {accept:PDF,icon:"book",badges:["extra"],keywords:"print booklet imposition"}),
+T("duplicate-pages","Duplicate PDF Pages","pdf","Edit PDF","Repeat chosen pages inside the same PDF.","duplicatePages",
+ {accept:PDF,icon:"pages",options:[txt("ranges","Pages to duplicate","1"),num("times","Extra copies each",1)]}),
+/* ---- PDF: security & AI ---- */
+T("protect-pdf","Protect PDF (password)","pdf","PDF Security","Add a password so only people who know it can open the file.","soon",
+ {accept:PDF,icon:"lock",phase:2,soonNote:"Real PDF encryption needs a dedicated engine; planned for phase 2. We won't fake it with a lock that doesn't lock."}),
+T("unlock-pdf","Unlock PDF","pdf","PDF Security","Remove a password you know from your own PDF.","soon",
+ {accept:PDF,icon:"lock",phase:2,soonNote:"Planned for phase 2, for passwords you already know — your own documents only."}),
+T("verify-signature","Verify Digital Signature","pdf","PDF Security","Check a PDF's cryptographic signature.","soon",
+ {accept:PDF,icon:"shield",phase:3,soonNote:"Signature verification needs a server-side validator; planned for phase 3."}),
+T("ai-summarizer","AI Summarizer","pdf","AI PDF","Summarize a long PDF in seconds.","soon",
+ {accept:PDF,icon:"spark",phase:3,soonNote:"AI tools cost money per use, so they arrive in phase 3 once ad revenue covers them."}),
+T("chat-pdf","Chat with PDF","pdf","AI PDF","Ask questions about your document.","soon",
+ {accept:PDF,icon:"chat",phase:3,soonNote:"AI tools cost money per use, so they arrive in phase 3 once ad revenue covers them."}),
+T("translate-pdf","Translate PDF","pdf","AI PDF","Translate a document while keeping its layout.","soon",
+ {accept:PDF,icon:"lang",phase:3,soonNote:"AI tools cost money per use, so they arrive in phase 3 once ad revenue covers them."}),
+
+/* ---- Image: optimize ---- */
+T("compress-image","Compress Image","image","Optimize Image","Smaller JPG/PNG/WebP with quality you control.","compressImage",
+ {accept:IMG,multiple:true,icon:"compress",badges:["hot"],keywords:"comprimir imagen comprimir imagem kompres gambar reduce photo size",
+  options:[rng("quality","Quality",10,100,75),sel("format","Output format",["JPG","PNG","WebP"],"JPG"),num("maxw","Max width px (0 = keep)",0)]}),
+T("compress-image-exact","Compress Image to Exact KB","image","Optimize Image","Exactly under 20KB, 50KB or 100KB for exam and job forms.","compressExact",
+ {accept:IMG,icon:"compress",badges:["wedge","hot"],keywords:"compress image to 20kb 50kb 100kb photo size kb",
+  options:[sel("target","Target size (KB)",["20","50","100","200","500"],"50")]}),
+T("resize-image","Resize Image","image","Optimize Image","Set exact pixel dimensions or scale by percentage.","resizeImage",
+ {accept:IMG,multiple:true,icon:"resize",keywords:"redimensionar ubah ukuran",
+  options:[num("w","Width px (0 = auto)",800),num("h","Height px (0 = auto)",0),sel("format","Output format",["JPG","PNG","WebP"],"JPG")]}),
+T("photo-signature","Photo & Signature Resizer","image","Optimize Image","Exam presets for Pakistan & India: FPSC, PPSC, SSC, UPSC and more.","photoSignature",
+ {accept:IMG,icon:"id",badges:["wedge","extra"],keywords:"fpsc ppsc nts css ssc upsc photo size signature size exam",
+  options:[sel("preset","Preset",[
+    "Passport photo 413×531 · under 100KB",
+    "FPSC/PPSC photo 200×250 · under 50KB",
+    "Signature 300×100 · under 20KB",
+    "SSC photo 200×230 · under 50KB",
+    "UPSC photo 350×350 · under 300KB",
+    "CNIC photo 300×400 · under 100KB"],"FPSC/PPSC photo 200×250 · under 50KB")]}),
+T("passport-maker","Passport Photo Maker","image","Optimize Image","Country-size passport photo plus a printable sheet of copies.","passport",
+ {accept:IMG,icon:"id",badges:["wedge","extra"],keywords:"passport size photo visa",
+  options:[sel("preset","Size",["Pakistan/India 35×45mm","US visa 2×2 inch","UK/EU 35×45mm","China 33×48mm"],"Pakistan/India 35×45mm"),sel("copies","Copies on sheet",["4","6","8"],"6")]}),
+T("upscale-image","Upscale Image","image","Optimize Image","Enlarge 2× or 4× with smooth resampling (AI upscale in phase 2).","upscale",
+ {accept:IMG,icon:"resize",options:[sel("factor","Enlarge",["2×","4×"],"2×"),sel("format","Output format",["PNG","JPG"],"PNG")]}),
+/* ---- Image: convert ---- */
+T("convert-to-jpg","Convert to JPG","image","Convert Image","PNG, WebP, BMP, GIF or HEIC → JPG.","convertImage",
+ {accept:IMG+",.bmp,.gif,.svg",multiple:true,icon:"convert",badges:["hot"],keywords:"png to jpg webp to jpg",
+  options:[sel("format","Output format",["JPG","PNG","WebP"],"JPG"),rng("quality","Quality",30,100,90)]}),
+T("convert-from-jpg","Convert from JPG","image","Convert Image","JPG → PNG or WebP.","convertImage",
+ {accept:".jpg,.jpeg,image/jpeg",multiple:true,icon:"convert",
+  options:[sel("format","Output format",["PNG","WebP","JPG"],"PNG"),rng("quality","Quality",30,100,90)]}),
+T("heic-to-jpg","HEIC to JPG","image","Convert Image","iPhone HEIC photos → JPG everyone can open.","convertImage",
+ {accept:".heic,.heif,image/heic",multiple:true,icon:"convert",badges:["hot"],keywords:"iphone heic",
+  options:[sel("format","Output format",["JPG","PNG"],"JPG"),rng("quality","Quality",30,100,92)]}),
+T("webp-converter","WebP Converter","image","Convert Image","WebP to JPG/PNG, or JPG/PNG to WebP for faster websites.","convertImage",
+ {accept:IMG,multiple:true,icon:"convert",keywords:"webp to png webp to jpg png to webp",
+  options:[sel("format","Output format",["JPG","PNG","WebP"],"JPG"),rng("quality","Quality",30,100,90)]}),
+T("png-jpg","PNG ⇄ JPG","image","Convert Image","Swap between PNG and JPG in one click.","convertImage",
+ {accept:".png,.jpg,.jpeg",multiple:true,icon:"convert",
+  options:[sel("format","Output format",["JPG","PNG"],"JPG"),rng("quality","Quality",30,100,90)]}),
+T("avif-converter","AVIF Converter","image","Convert Image","AVIF to JPG/PNG where your browser supports AVIF.","convertImage",
+ {accept:".avif,image/avif",multiple:true,icon:"convert",
+  options:[sel("format","Output format",["JPG","PNG"],"JPG"),rng("quality","Quality",30,100,90)]}),
+T("svg-to-png","SVG to PNG / JPG","image","Convert Image","Render an SVG at the size you need.","svgConvert",
+ {accept:".svg,image/svg+xml",icon:"convert",badges:["extra"],
+  options:[num("w","Width px",1024),sel("format","Output format",["PNG","JPG"],"PNG")]}),
+T("image-to-ico","Image to ICO (favicon)","image","Convert Image","Make a .ico favicon for your website.","ico",
+ {accept:IMG,icon:"image",badges:["extra"],options:[sel("size","Icon size",["16","32","48","64","128","256"],"64")]}),
+T("image-to-pdf-link","Image to PDF","image","Convert Image","Photos into one PDF — same engine as the PDF section.","imagesToPdf",
+ {accept:IMG,multiple:true,icon:"image",
+  options:[sel("size","Page size",["A4","Letter","Fit image"],"A4"),rng("quality","Image quality",40,100,90)]}),
+/* ---- Image: edit ---- */
+T("photo-editor","Photo Editor (filters)","image","Edit Image","Brightness, contrast, saturation and classic looks.","photoEditor",
+ {accept:IMG,icon:"edit",
+  options:[rng("brightness","Brightness (%)",40,180,100),rng("contrast","Contrast (%)",40,180,100),rng("saturate","Saturation (%)",0,220,100),sel("look","Look",["None","Grayscale","Sepia","Invert"],"None")]}),
+T("crop-image","Crop Image","image","Edit Image","Crop to a shape: square, 16:9, 4:5, circle and more.","cropImage",
+ {accept:IMG,icon:"crop",options:[sel("ratio","Shape",["1:1 square","4:5 portrait","16:9 wide","9:16 story","3:2 photo","Circle (PNG)"],"1:1 square")]}),
+T("rotate-flip","Rotate & Flip Image","image","Edit Image","Turn or mirror a photo.","rotateFlip",
+ {accept:IMG,multiple:true,icon:"rotate",
+  options:[sel("mode","Action",["Rotate 90° right","Rotate 90° left","Rotate 180°","Flip horizontal","Flip vertical"],"Rotate 90° right")]}),
+T("watermark-image","Watermark Image","image","Edit Image","Stamp your name or logo text across a photo.","watermarkImage",
+ {accept:IMG,multiple:true,icon:"stamp",options:[txt("text","Watermark text","© My Brand"),rng("opacity","Opacity (%)",10,100,55),sel("pos","Position",["Bottom right","Bottom left","Center","Tiled diagonal"],"Bottom right")]}),
+T("blur-image","Blur Image / Face","image","Edit Image","Blur the whole image or just the centre region (face, plate, address).","blurImage",
+ {accept:IMG,icon:"blur",badges:["extra"],keywords:"privacy blur face number plate",
+  options:[sel("mode","Blur area",["Centre region","Whole image"],"Centre region"),rng("amount","Blur strength",2,40,14),rng("region","Region size (%)",15,90,45)]}),
+T("border-image","Add Border / Rounded Corners","image","Edit Image","Frame a photo or round its corners.","borderImage",
+ {accept:IMG,icon:"grid",badges:["extra"],
+  options:[sel("mode","Style",["Border","Rounded corners"],"Border"),num("px","Border width / corner radius (px)",24),col("color","Border colour","#10182e")]}),
+T("collage-maker","Collage Maker","image","Edit Image","Grid several photos into one image.","collage",
+ {accept:IMG,multiple:true,icon:"grid",badges:["extra"],options:[sel("cols","Columns",["2","3","4"],"2"),num("gap","Gap px",12),col("color","Background","#ffffff")]}),
+T("meme-generator","Meme Generator","image","Edit Image","Top and bottom text, classic meme style.","meme",
+ {accept:IMG,icon:"text",badges:["extra"],options:[txt("top","Top text","WHEN THE TOOL"),txt("bottom","Bottom text","JUST WORKS")]}),
+T("gif-maker","GIF Maker","image","Edit Image","Turn a set of images into an animated GIF.","soon",
+ {accept:IMG,multiple:true,icon:"image",phase:2,soonNote:"Planned for phase 2 with an in-browser GIF encoder."}),
+T("color-palette","Color Palette Extractor","image","Edit Image","Pull the main colours out of any image, with hex codes.","palette",
+ {accept:IMG,icon:"palette",badges:["extra"]}),
+T("social-resizer","Social Media Resizer","image","Edit Image","Instagram post/story, YouTube thumbnail, Facebook cover, WhatsApp DP.","socialResize",
+ {accept:IMG,icon:"resize",badges:["wedge","extra"],keywords:"instagram youtube thumbnail whatsapp dp facebook cover",
+  options:[sel("preset","Preset",["Instagram post 1080×1080","Instagram portrait 1080×1350","Story/Reel 1080×1920","YouTube thumbnail 1280×720","Facebook cover 1640×924","WhatsApp DP 500×500"],"Instagram post 1080×1080")]}),
+/* ---- Image: AI ---- */
+T("remove-background","Remove Background","image","AI Image","Remove a plain (white/light) background → transparent PNG. Full AI cut-out in phase 2.","bgRemove",
+ {accept:IMG,icon:"spark",badges:["hot"],keywords:"background remover transparent png quitar fondo",
+  options:[rng("tolerance","Background lightness tolerance",60,100,92)]}),
+T("change-bg-color","Change Background Colour","image","AI Image","White or blue background for ID photos, from a plain backdrop.","bgColor",
+ {accept:IMG,icon:"drop",badges:["wedge"],keywords:"white background blue background id photo",
+  options:[sel("color","New background",["White","Blue (ID photo)","Light grey","Custom"],"White"),col("custom","Custom colour","#2e6fd8"),rng("tolerance","Background lightness tolerance",60,100,92)]}),
+T("remove-object","Remove Object","image","AI Image","Erase unwanted objects from a photo.","soon",
+ {accept:IMG,icon:"spark",phase:3,soonNote:"Object removal needs a server AI model; planned for phase 3 when ads cover the cost."}),
+T("restore-photo","Restore / Colorize Old Photo","image","AI Image","Repair and colour old family photos.","soon",
+ {accept:IMG,icon:"spark",phase:3,soonNote:"Photo restoration needs a server AI model; planned for phase 3."}),
+T("image-to-text","Image to Text (OCR)","image","AI Image","Read text out of a photo or screenshot.","soon",
+ {accept:IMG,icon:"text",phase:2,soonNote:"OCR arrives in phase 2 as an in-browser model, so images still never upload."}),
+T("translate-image","Translate Image Text","image","AI Image","Translate words inside an image.","soon",
+ {accept:IMG,icon:"lang",phase:3,soonNote:"Planned for phase 3 (OCR + translation models)."}),
+/* ---- Image: privacy & info ---- */
+T("exif-viewer","Metadata (EXIF) Viewer","image","Image Privacy & Info","Camera, settings, date — and GPS location hidden in a photo.","exifView",
+ {accept:IMG,icon:"eye",badges:["extra"],keywords:"exif gps location camera metadata"}),
+T("remove-metadata","Remove Metadata / Location","image","Image Privacy & Info","Strip EXIF and GPS before you share a photo.","exifRemove",
+ {accept:IMG,multiple:true,icon:"shield",badges:["extra"],keywords:"privacy gps strip exif"}),
+T("image-info","Image Info Checker","image","Image Privacy & Info","Size, dimensions, format and aspect ratio at a glance.","imageInfo",
+ {accept:IMG,multiple:true,icon:"eye",badges:["extra"]}),
+T("change-dpi","Change DPI","image","Image Privacy & Info","Set DPI on a JPG (300 for paper, 72 for screen).","dpi",
+ {accept:".jpg,.jpeg,image/jpeg",icon:"ruler",badges:["extra"],options:[sel("dpi","DPI",["72","150","300","600"],"300")]}),
+/* ---- More tools ---- */
+T("qr-generator","QR Code Generator","more","More Tools","QR for a link, Wi-Fi, text or phone number.","qr",
+ {noFile:true,icon:"qr",options:[area("text","Link or text","https://example.com"),num("size","Size px",512),col("dark","QR colour","#10182e")]}),
+T("word-counter","Word Counter","more","More Tools","Words, characters, sentences and reading time.","wordCounter",
+ {noFile:true,icon:"text",options:[area("text","Your text","","Paste or type here…")]}),
+T("password-generator","Password Generator","more","More Tools","Strong random passwords, generated on your device.","passwordGen",
+ {noFile:true,icon:"key",options:[num("len","Length",16),num("count","How many",5),chk("symbols","Include symbols",true),chk("digits","Include numbers",true)]}),
+T("zip-create","Create ZIP","more","More Tools","Bundle files into one ZIP, in your browser.","zipCreate",
+ {accept:"*",multiple:true,icon:"zip"}),
+T("zip-extract","Extract ZIP","more","More Tools","Open a ZIP and download the files inside.","zipExtract",
+ {accept:".zip,application/zip",icon:"zip"}),
+T("unit-converter","Unit Converter","more","More Tools","Length, weight, temperature, data size and more.","unitConvert",
+ {noFile:true,icon:"ruler",options:[num("value","Value",1),sel("kind","Convert",["km → miles","miles → km","kg → lb","lb → kg","°C → °F","°F → °C","MB → KB","inches → cm","cm → inches"],"km → miles")]}),
+T("json-formatter","JSON Formatter","more","More Tools","Format and validate JSON.","jsonFormat",
+ {noFile:true,icon:"code",options:[area("text","JSON","","{\"hello\":\"world\"}")]}),
+T("base64-image","Image ⇄ Base64","more","More Tools","Image to Base64 text, or Base64 back to an image.","base64Tool",
+ {accept:IMG,icon:"code",options:[area("text","…or paste Base64 here to get an image","","Leave empty and choose an image file instead.")]}),
+T("case-converter","Text Case Converter","more","More Tools","UPPER, lower, Title, Sentence and slug-case.","caseConvert",
+ {noFile:true,icon:"text",badges:["extra"],options:[area("text","Your text","","Paste or type here…")]})
+];
+var SECTION_ORDER=["Organize PDF","Optimize PDF","Convert to PDF","Convert from PDF","Edit PDF","PDF Security","AI PDF",
+ "Optimize Image","Convert Image","Edit Image","AI Image","Image Privacy & Info","More Tools"];
+var CAT_STYLE={pdf:{color:"var(--red)",bg:"var(--red-soft)"},image:{color:"var(--teal)",bg:"var(--teal-soft)"},more:{color:"var(--violet)",bg:"var(--violet-soft)"}};
+var BADGE_LABEL={hot:["b-hot","Popular"],wedge:["b-wedge","Exact size"],extra:["b-extra","Extra"]};
+
+/* ================= catalogue UI ================= */
+var state={cat:"all",query:"",tool:null,files:[]};
+function $(s,r){return (r||document).querySelector(s);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function fmtSize(n){if(n<1024)return n+" B";if(n<1024*1024)return (n/1024).toFixed(1)+" KB";return (n/1048576).toFixed(2)+" MB";}
+function toolById(id){for(var i=0;i<TOOLS.length;i++)if(TOOLS[i].id===id)return TOOLS[i];return null;}
+
+function badgesHtml(t){
+  var h="";
+  if(t.phase===1)h+='<span class="badge b-live">Works now</span>';
+  else h+='<span class="badge b-soon">Phase '+t.phase+'</span>';
+  t.badges.forEach(function(b){var m=BADGE_LABEL[b];if(m)h+='<span class="badge '+m[0]+'">'+m[1]+'</span>';});
+  return h;
+}
+function renderCatalogue(){
+  var q=state.query.trim().toLowerCase();
+  var list=TOOLS.filter(function(t){
+    if(state.cat!=="all"&&t.cat!==state.cat)return false;
+    if(!q)return true;
+    return (t.name+" "+t.desc+" "+t.section+" "+t.keywords).toLowerCase().indexOf(q)>-1;
+  });
+  var html="",shown=0;
+  SECTION_ORDER.forEach(function(sec){
+    var items=list.filter(function(t){return t.section===sec;});
+    if(!items.length)return;
+    var st=CAT_STYLE[items[0].cat];
+    var live=items.filter(function(t){return t.phase===1;}).length;
+    html+='<h3 class="group-title"><span class="bar" style="background:'+st.color+'"></span>'+esc(sec)+
+      ' <small>'+items.length+' tools · '+live+' working now</small></h3><div class="grid">';
+    items.forEach(function(t){
+      shown++;
+      html+='<button type="button" class="card" data-tool="'+t.id+'"><span class="top">'+icon(t.icon,st.color,st.bg)+
+        '<h3>'+esc(t.name)+'</h3></span><p>'+esc(t.desc)+'</p><span class="badges">'+badgesHtml(t)+'</span></button>';
+    });
+    html+="</div>";
+  });
+  $("#catalogue").innerHTML=html;
+  $("#noResults").hidden=shown>0;
+  var cards=document.querySelectorAll("[data-tool]");
+  for(var i=0;i<cards.length;i++)cards[i].addEventListener("click",function(){openTool(this.getAttribute("data-tool"));});
+}
+function renderCounts(){
+  ["all","pdf","image","more"].forEach(function(c){
+    var n=c==="all"?TOOLS.length:TOOLS.filter(function(t){return t.cat===c;}).length;
+    var el=document.querySelector('[data-cnt="'+c+'"]');if(el)el.textContent=n;
+  });
+}
+function renderQuick(){
+  var ids=["merge-pdf","compress-pdf-exact","jpg-to-pdf","compress-image-exact","photo-signature","remove-background","pdf-to-word","heic-to-jpg"];
+  $("#quickTools").innerHTML=ids.map(function(id){
+    var t=toolById(id),st=CAT_STYLE[t.cat];
+    return '<button type="button" data-quick="'+id+'"><span class="dot" style="background:'+st.color+'"></span>'+esc(t.name)+'</button>';
+  }).join("");
+  var bs=document.querySelectorAll("[data-quick]");
+  for(var i=0;i<bs.length;i++)bs[i].addEventListener("click",function(){openTool(this.getAttribute("data-quick"));});
+}
+
+/* ================= workspace ================= */
+function optionHtml(o){
+  var id="opt-"+o.k;
+  if(o.type==="select"){
+    return '<div class="opt"><label for="'+id+'">'+esc(o.label)+'</label><select id="'+id+'" data-opt="'+o.k+'">'+
+      o.options.map(function(v){return '<option'+(v===o.def?" selected":"")+'>'+esc(v)+'</option>';}).join("")+"</select>"+
+      (o.hint?'<span class="hint">'+esc(o.hint)+'</span>':"")+"</div>";
+  }
+  if(o.type==="range"){
+    return '<div class="opt"><label for="'+id+'">'+esc(o.label)+' <span class="range-val" id="'+id+'-v">'+o.def+'</span></label>'+
+      '<input type="range" id="'+id+'" data-opt="'+o.k+'" min="'+o.min+'" max="'+o.max+'" value="'+o.def+'">'+
+      (o.hint?'<span class="hint">'+esc(o.hint)+'</span>':"")+"</div>";
+  }
+  if(o.type==="checkbox"){
+    return '<div class="opt"><label class="check"><input type="checkbox" id="'+id+'" data-opt="'+o.k+'"'+(o.def?" checked":"")+">"+esc(o.label)+"</label></div>";
+  }
+  if(o.type==="textarea"){
+    return '<div class="opt" style="grid-column:1/-1"><label for="'+id+'">'+esc(o.label)+'</label>'+
+      '<textarea id="'+id+'" data-opt="'+o.k+'" placeholder="'+esc(o.hint||"")+'">'+esc(o.def||"")+"</textarea></div>";
+  }
+  if(o.type==="color"){
+    return '<div class="opt"><label for="'+id+'">'+esc(o.label)+'</label><input type="color" id="'+id+'" data-opt="'+o.k+'" value="'+esc(o.def||"#10182e")+'"></div>';
+  }
+  return '<div class="opt"><label for="'+id+'">'+esc(o.label)+'</label>'+
+    '<input type="'+(o.type==="number"?"number":"text")+'" id="'+id+'" data-opt="'+o.k+'" value="'+esc(o.def==null?"":o.def)+'">'+
+    (o.hint?'<span class="hint">'+esc(o.hint)+'</span>':"")+"</div>";
+}
+function readOpts(){
+  var opts={};
+  document.querySelectorAll("[data-opt]").forEach(function(el){
+    var k=el.getAttribute("data-opt");
+    if(el.type==="checkbox")opts[k]=el.checked;
+    else if(el.type==="number"||el.type==="range")opts[k]=parseFloat(el.value)||0;
+    else opts[k]=el.value;
+  });
+  return opts;
+}
+function openTool(id){
+  var t=toolById(id);if(!t)return;
+  state.tool=t;state.files=[];
+  var st=CAT_STYLE[t.cat];
+  var ws=$("#workspace");
+  var acceptNote=t.accept==="*"?"Any files":(t.cat==="pdf"?"PDF files":(t.cat==="image"?"Image files":"Files"));
+  var html='<div class="ws"><div class="ws-head">'+icon(t.icon,st.color,st.bg)+
+    '<div><h2 tabindex="-1" id="wsTitle">'+esc(t.name)+'</h2><p>'+esc(t.desc)+'</p><p class="badges" style="margin-top:9px">'+badgesHtml(t)+'</p></div>'+
+    '<button type="button" class="ws-close" id="wsClose">← All tools</button></div>';
+  if(t.phase>1){
+    html+='<div class="status"><p><strong>Coming in phase '+t.phase+'.</strong> '+esc(t.soonNote)+'</p>'+
+      '<p>Everything marked “Works now” in the catalogue already runs free in your browser — no sign-up, no upload.</p></div>';
+  }else{
+    html+='<div class="steps" aria-label="How this tool works">'+
+      '<span class="step active" id="step1"><b>1</b>'+(t.noFile?"Add your text / settings":"Choose your file")+'</span>'+
+      '<span class="step" id="step2"><b>2</b>Tap “'+esc(runLabel(t))+'”</span>'+
+      '<span class="step" id="step3"><b>3</b>Download the result</span></div>';
+    if(!t.noFile){
+      html+='<div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose '+(t.multiple?"files":"a file")+'"><p class="big" id="dropBig">Drop '+(t.multiple?"files":"a file")+' here, or tap to choose</p>'+
+        '<p>'+acceptNote+(t.multiple?" · add several, order matters":"")+' · processed on your device, never uploaded</p>'+
+        '<button type="button" class="btn btn-red" id="pickBtn">Choose '+(t.multiple?"files":"file")+'</button>'+
+        '<input type="file" id="fileInput" hidden '+(t.accept&&t.accept!=="*"?'accept="'+esc(t.accept)+'"':"")+
+        (t.multiple?" multiple":"")+(t.capture?' capture="'+t.capture+'"':"")+"></div>"+
+        '<div class="filelist" id="fileList"></div>';
+    }
+    if(t.options.length)html+='<div class="opts">'+t.options.map(optionHtml).join("")+"</div>";
+    if(t.signPad){
+      html+='<div class="sigpad"><label style="font-weight:700;font-size:.88rem;display:block;margin-bottom:6px">Draw your signature</label>'+
+        '<canvas id="sigCanvas" width="1040" height="340"></canvas>'+
+        '<button type="button" class="btn btn-ghost" id="sigClear" style="margin-top:10px;padding:8px 16px;min-height:40px">Clear signature</button></div>';
+    }
+    html+='<div class="ws-actions" id="wsActions"><div class="run-copy"><strong id="runHintTitle"></strong>'+
+      '<span id="runHint"></span></div>'+
+      '<button type="button" class="btn btn-run" id="runBtn">'+esc(runLabel(t))+' →</button></div>'+
+      '<div class="progress" id="progress"><i></i></div><div class="status" id="status"></div><div class="results" id="results"></div>'+
+      '<p class="privacy-line"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>'+
+      '<span>Private by design: this tool runs entirely in your browser. No sign-up, no upload, no watermark on your result.</span></p>';
+  }
+  html+="</div>";
+  ws.innerHTML=html;
+  document.body.classList.add("tool-open");
+  $("#wsClose").addEventListener("click",closeTool);
+  if(t.phase===1){
+    if(!t.noFile)wireDrop(t);
+    if(t.signPad)wireSigPad();
+    document.querySelectorAll('input[type="range"][data-opt]').forEach(function(el){
+      el.addEventListener("input",function(){var v=$("#"+el.id+"-v");if(v)v.textContent=el.value;});
+    });
+    $("#runBtn").addEventListener("click",runTool);
+    updateRunState();
+  }
+  window.scrollTo({top:0,behavior:"instant"});
+  var title=$("#wsTitle");if(title)title.focus({preventScroll:true});
+}
+function closeTool(){
+  document.body.classList.remove("tool-open");
+  $("#workspace").innerHTML="";state.tool=null;state.files=[];
+  var tools=$("#tools");
+  if(tools)window.scrollTo({top:Math.max(0,tools.getBoundingClientRect().top+window.scrollY-76),behavior:"instant"});
+}
+var RUN_LABELS={
+  "merge-pdf":"Merge PDFs","split-pdf":"Split PDF","organize-pdf":"Reorder Pages",
+  "remove-pages":"Remove Pages","extract-pages":"Extract Pages","rotate-pdf":"Rotate PDF",
+  "crop-pdf":"Crop PDF","scan-to-pdf":"Create PDF","id-card-pdf":"Create ID Card PDF",
+  "compress-pdf":"Compress PDF","compress-pdf-exact":"Compress to Exact KB",
+  "repair-pdf":"Repair PDF","flatten-pdf":"Flatten PDF","grayscale-pdf":"Convert to Grayscale",
+  "pdf-metadata":"View / Remove Metadata","jpg-to-pdf":"Convert to PDF","png-to-pdf":"Convert to PDF",
+  "image-to-pdf":"Convert to PDF","image-to-pdf-link":"Convert to PDF","word-to-pdf":"Convert to PDF",
+  "html-to-pdf":"Convert to PDF","text-to-pdf":"Create PDF",
+  "pdf-to-word":"Convert to DOCX","pdf-to-jpg":"Convert to JPG","pdf-to-png":"Convert to PNG",
+  "pdf-to-text":"Extract Text","pdf-to-markdown":"Convert to Markdown","pdf-to-csv":"Convert to CSV",
+  "edit-pdf":"Add Text to PDF","watermark-pdf":"Add Watermark","page-numbers":"Add Page Numbers",
+  "header-footer":"Add Header / Footer","sign-pdf":"Sign PDF","fill-form":"Fill Form",
+  "redact-pdf":"Redact PDF","compare-pdf":"Compare PDFs","booklet-pdf":"Make Booklet",
+  "duplicate-pages":"Duplicate Pages",
+  "compress-image":"Compress Image","compress-image-exact":"Compress to Exact KB",
+  "resize-image":"Resize Image","photo-signature":"Resize Photo / Signature",
+  "passport-maker":"Make Passport Photos","upscale-image":"Upscale Image",
+  "convert-to-jpg":"Convert Image","convert-from-jpg":"Convert Image","heic-to-jpg":"Convert to JPG",
+  "webp-converter":"Convert Image","png-jpg":"Convert Image","avif-converter":"Convert Image",
+  "svg-to-png":"Convert SVG","image-to-ico":"Create ICO",
+  "photo-editor":"Apply Filters","crop-image":"Crop Image","rotate-flip":"Rotate / Flip",
+  "watermark-image":"Add Watermark","blur-image":"Blur Image","border-image":"Apply Border",
+  "collage-maker":"Make Collage","meme-generator":"Make Meme","color-palette":"Extract Colours",
+  "social-resizer":"Resize for Social Media","remove-background":"Remove Background",
+  "change-bg-color":"Change Background","exif-viewer":"View Metadata",
+  "remove-metadata":"Remove Metadata","image-info":"Check Image Info","change-dpi":"Change DPI",
+  "qr-generator":"Generate QR Code","word-counter":"Count Words",
+  "password-generator":"Generate Passwords","zip-create":"Create ZIP","zip-extract":"Extract ZIP",
+  "unit-converter":"Convert","json-formatter":"Format JSON","base64-image":"Convert",
+  "case-converter":"Convert Case"
+};
+function runLabel(t){
+  if(RUN_LABELS[t.id])return RUN_LABELS[t.id];
+  if(t.noFile)return "Create";
+  return "Process "+(t.multiple?"files":"file");
+}
+function setStep(n){
+  [1,2,3].forEach(function(i){
+    var el=$("#step"+i);if(!el)return;
+    el.classList.toggle("done",i<n);
+    el.classList.toggle("active",i===n);
+    el.querySelector("b").textContent=i<n?"✓":String(i);
+  });
+}
+function updateRunState(){
+  var t=state.tool,btn=$("#runBtn");if(!t||!btn)return;
+  var title=$("#runHintTitle"),hint=$("#runHint"),n=state.files.length;
+  btn.textContent=runLabel(t)+" →";
+  if(t.noFile){
+    btn.classList.add("ready");setStep(2);
+    if(title)title.textContent="Ready when you are";
+    if(hint)hint.textContent="Fill in the settings above, then tap the button. Your result and download appear below.";
+  }else if(n>0){
+    btn.classList.add("ready");setStep(2);
+    if(title)title.textContent="✓ "+n+(n===1?" file":" files")+" ready — now tap “"+runLabel(t)+"”";
+    if(hint)hint.textContent=(t.multiple?"You can add more files above, or ":"")+
+      "check the settings, then tap the red button. Download appears below when it finishes.";
+  }else{
+    btn.classList.remove("ready");setStep(1);
+    if(title)title.textContent="Step 1: choose your file";
+    if(hint)hint.textContent="Tap “Choose "+(t.multiple?"files":"file")+"” above, then tap this red button to "+runLabel(t).toLowerCase()+".";
+  }
+}
+function wireDrop(t){
+  var drop=$("#drop"),input=$("#fileInput");
+  $("#pickBtn").addEventListener("click",function(e){e.stopPropagation();input.click();});
+  drop.addEventListener("click",function(){input.click();});
+  drop.addEventListener("keydown",function(e){
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();}
+  });
+  input.addEventListener("change",function(){addFiles(Array.prototype.slice.call(input.files));input.value="";});
+  ["dragenter","dragover"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over");});});
+  ["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over");});});
+  drop.addEventListener("drop",function(e){addFiles(Array.prototype.slice.call(e.dataTransfer.files));});
+}
+function addFiles(files){
+  var t=state.tool;
+  if(!files||!files.length)return;
+  if(!t.multiple)state.files=files.slice(0,1);
+  else state.files=state.files.concat(files);
+  renderFiles();
+  setStatus('<span class="ok">File added.</span> Now tap the red <strong>“'+esc(runLabel(t))+'”</strong> button.');
+  var big=$("#dropBig"),pick=$("#pickBtn");
+  if(big)big.textContent=t.multiple?"Add more files, or tap “"+runLabel(t)+"” below":"File ready — now tap “"+runLabel(t)+"” below";
+  if(pick)pick.textContent=t.multiple?"Add more files":"Choose a different file";
+  var bar=$("#wsActions"),btn=$("#runBtn");
+  if(bar)bar.scrollIntoView({behavior:"smooth",block:"center"});
+  if(btn)setTimeout(function(){btn.focus({preventScroll:true});},350);
+}
+function renderFiles(){
+  var el=$("#fileList");if(!el)return;
+  el.innerHTML=state.files.map(function(f,i){
+    return '<div class="filerow"><span class="nm">'+esc(f.name)+'</span><span class="sz">'+fmtSize(f.size)+'</span>'+
+      '<button type="button" data-rm="'+i+'" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
+  }).join("");
+  el.querySelectorAll("[data-rm]").forEach(function(b){
+    b.addEventListener("click",function(){state.files.splice(parseInt(b.getAttribute("data-rm"),10),1);renderFiles();});
+  });
+  if(!state.files.length&&state.tool){
+    var big=$("#dropBig"),pick=$("#pickBtn"),t=state.tool;
+    if(big)big.textContent="Drop "+(t.multiple?"files":"a file")+" here, or tap to choose";
+    if(pick)pick.textContent="Choose "+(t.multiple?"files":"file");
+  }
+  updateRunState();
+}
+function wireSigPad(){
+  var c=$("#sigCanvas"),ctx=c.getContext("2d"),drawing=false,last=null;
+  ctx.lineWidth=5;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#10182e";
+  function pos(e){var r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height};}
+  c.addEventListener("pointerdown",function(e){drawing=true;last=pos(e);c.setPointerCapture(e.pointerId);});
+  c.addEventListener("pointermove",function(e){
+    if(!drawing)return;var p=pos(e);
+    ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){c.addEventListener(ev,function(){drawing=false;});});
+  $("#sigClear").addEventListener("click",function(){ctx.clearRect(0,0,c.width,c.height);});
+}
+function setStatus(html){var s=$("#status");if(s)s.innerHTML=html;}
+function setProgress(p){
+  var bar=$("#progress");if(!bar)return;
+  bar.style.display=p==null?"none":"block";
+  if(p!=null)bar.firstElementChild.style.width=Math.round(p*100)+"%";
+}
+function addResult(blob,name,note){
+  var url=URL.createObjectURL(blob);
+  var isImg=/^image\//.test(blob.type);
+  var div=document.createElement("div");div.className="result";
+  div.innerHTML=(isImg?'<img src="'+url+'" alt="Result preview">':"")+
+    '<div class="meta"><b>'+esc(name)+'</b><span>'+fmtSize(blob.size)+(note?" · "+esc(note):"")+'</span></div>'+
+    '<a class="btn btn-red" href="'+url+'" download="'+esc(name)+'">⬇ Download '+
+    esc((name.split(".").pop()||"file").toUpperCase())+'</a>';
+  $("#results").appendChild(div);
+  return url;
+}
+function addTextResult(text,name,note){
+  var div=document.createElement("div");div.className="result";
+  div.innerHTML='<div class="meta"><b>'+esc(name)+'</b><span>'+esc(note||"")+'</span></div>'+
+    '<textarea readonly>'+esc(text)+'</textarea>';
+  var btns=document.createElement("div");
+  btns.style.display="flex";btns.style.gap="8px";btns.style.flexWrap="wrap";
+  var dl=document.createElement("a");dl.className="btn btn-red";
+  dl.textContent="⬇ Download "+(name.split(".").pop()||"file").toUpperCase();
+  dl.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));dl.download=name;
+  var cp=document.createElement("button");cp.type="button";cp.className="btn btn-ghost";cp.textContent="Copy text";
+  cp.addEventListener("click",function(){
+    var ta=div.querySelector("textarea");ta.select();
+    if(navigator.clipboard)navigator.clipboard.writeText(text);
+    cp.textContent="Copied";
+  });
+  btns.appendChild(dl);btns.appendChild(cp);div.appendChild(btns);
+  $("#results").appendChild(div);
+}
+
+/* ================= shared helpers ================= */
+function needLib(name,globalName){
+  if(!window[globalName])throw new Error(name+" library could not load. Check your connection and reload the page — the tool itself runs on your device.");
+}
+function baseName(name){return name.replace(/\.[^.]+$/,"")||"file";}
+function parsePages(str,total){
+  var out=[],seen={};
+  String(str||"").split(",").forEach(function(part){
+    part=part.trim();if(!part)return;
+    var m=part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if(m){var a=+m[1],b=+m[2];for(var i=Math.min(a,b);i<=Math.max(a,b);i++)push(i);}
+    else if(/^\d+$/.test(part))push(+part);
+    function push(n){if(n>=1&&n<=total&&!seen[n]){seen[n]=1;out.push(n-1);}}
+  });
+  return out;
+}
+function canvasBlob(canvas,type,quality){
+  return new Promise(function(res,rej){
+    canvas.toBlob(function(b){b?res(b):rej(new Error("Could not create the image."));},type,quality);
+  });
+}
+function makeCanvas(w,h){var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c;}
+async function decodeImage(file){
+  var f=file;
+  if(/\.hei[cf]$/i.test(file.name)||/image\/hei[cf]/.test(file.type)){
+    needLib("HEIC","heic2any");
+    var out=await window.heic2any({blob:file,toType:"image/jpeg",quality:0.92});
+    f=Array.isArray(out)?out[0]:out;
+  }
+  var url=URL.createObjectURL(f);
+  try{
+    var img=new Image();
+    await new Promise(function(res,rej){img.onload=res;img.onerror=function(){rej(new Error("Could not read "+file.name+" as an image. Your browser may not support this format."));};img.src=url;});
+    return img;
+  }finally{setTimeout(function(){URL.revokeObjectURL(url);},4000);}
+}
+async function imageCanvas(file,maxDim){
+  var img=await decodeImage(file);
+  var w=img.naturalWidth,h=img.naturalHeight;
+  if(maxDim&&Math.max(w,h)>maxDim){var s=maxDim/Math.max(w,h);w*=s;h*=s;}
+  var c=makeCanvas(w,h),ctx=c.getContext("2d");
+  ctx.drawImage(img,0,0,c.width,c.height);
+  return c;
+}
+function mimeFor(fmt){return fmt==="PNG"?"image/png":fmt==="WebP"?"image/webp":"image/jpeg";}
+function extFor(fmt){return fmt==="PNG"?"png":fmt==="WebP"?"webp":"jpg";}
+async function encodeUnderKB(canvas,targetKB){
+  /* Binary-search JPEG quality, then shrink dimensions until under target. */
+  var target=targetKB*1024,work=canvas,best=null;
+  for(var round=0;round<8;round++){
+    var lo=0.05,hi=0.95,found=null;
+    for(var i=0;i<9;i++){
+      var q=(lo+hi)/2;
+      var blob=await canvasBlob(work,"image/jpeg",q);
+      if(blob.size<=target){found={blob:blob,q:q};lo=q;}else{hi=q;if(!best||blob.size<best.blob.size)best={blob:blob};}
+    }
+    if(found)return{blob:found.blob,canvas:work,exact:true};
+    var nw=Math.max(40,Math.floor(work.width*0.82)),nh=Math.max(40,Math.floor(work.height*0.82));
+    if(nw===work.width)break;
+    var next=makeCanvas(nw,nh);
+    next.getContext("2d").drawImage(work,0,0,nw,nh);
+    work=next;
+  }
+  var last=await canvasBlob(work,"image/jpeg",0.35);
+  return{blob:last,canvas:work,exact:last.size<=target};
+}
+async function zipResults(items,zipName){
+  needLib("ZIP","JSZip");
+  var zip=new window.JSZip();
+  items.forEach(function(it){zip.file(it.name,it.blob);});
+  var blob=await zip.generateAsync({type:"blob"});
+  addResult(blob,zipName,items.length+" files inside");
+}
+
+/* ================= PDF helpers ================= */
+async function loadPdf(file){
+  needLib("PDF","PDFLib");
+  var bytes=await file.arrayBuffer();
+  return window.PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true});
+}
+async function savePdf(doc,name,note){
+  var bytes=await doc.save({useObjectStreams:true});
+  addResult(new Blob([bytes],{type:"application/pdf"}),name,note);
+  return bytes.length;
+}
+async function pdfJsDoc(file){
+  needLib("PDF reader","pdfjsLib");
+  if(!window.pdfjsLib.GlobalWorkerOptions.workerSrc){
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  }
+  var bytes=await file.arrayBuffer();
+  return window.pdfjsLib.getDocument({data:bytes}).promise;
+}
+async function renderPdfPages(file,scale,onProgress){
+  var doc=await pdfJsDoc(file),pages=[];
+  for(var i=1;i<=doc.numPages;i++){
+    var page=await doc.getPage(i);
+    var vp=page.getViewport({scale:scale});
+    var c=makeCanvas(vp.width,vp.height),ctx=c.getContext("2d");
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:ctx,viewport:vp}).promise;
+    pages.push(c);
+    if(onProgress)onProgress(i/doc.numPages);
+  }
+  return pages;
+}
+async function pdfTextPages(file){
+  var doc=await pdfJsDoc(file),out=[];
+  for(var i=1;i<=doc.numPages;i++){
+    var page=await doc.getPage(i);
+    var tc=await page.getTextContent();
+    var lines={},order=[];
+    tc.items.forEach(function(it){
+      var y=Math.round(it.transform[5]/4)*4;
+      if(!lines[y]){lines[y]=[];order.push(y);}
+      lines[y].push(it.str);
+    });
+    order.sort(function(a,b){return b-a;});
+    out.push(order.map(function(y){return lines[y].join(" ").replace(/\s+/g," ").trim();}).filter(Boolean).join("\n"));
+  }
+  return out;
+}
+async function canvasesToPdf(canvases,quality,grayscale){
+  needLib("PDF","PDFLib");
+  var doc=await window.PDFLib.PDFDocument.create();
+  for(var i=0;i<canvases.length;i++){
+    var c=canvases[i];
+    if(grayscale){
+      var g=makeCanvas(c.width,c.height),gx=g.getContext("2d");
+      gx.filter="grayscale(1)";gx.drawImage(c,0,0);c=g;
+    }
+    var blob=await canvasBlob(c,"image/jpeg",quality);
+    var img=await doc.embedJpg(await blob.arrayBuffer());
+    var page=doc.addPage([img.width*72/150,img.height*72/150]);
+    page.drawImage(img,{x:0,y:0,width:page.getWidth(),height:page.getHeight()});
+  }
+  return doc;
+}
+function hexRgb(hex){
+  var m=String(hex||"#000000").replace("#","");
+  if(m.length===3)m=m.split("").map(function(c){return c+c;}).join("");
+  var n=parseInt(m,16);
+  return window.PDFLib.rgb(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);
+}
+
+/* ================= PDF engines ================= */
+var ENGINES={};
+ENGINES.mergePdf=async function(files){
+  if(files.length<2)throw new Error("Add at least 2 PDF files to merge.");
+  needLib("PDF","PDFLib");
+  var out=await window.PDFLib.PDFDocument.create();
+  for(var i=0;i<files.length;i++){
+    var doc=await loadPdf(files[i]);
+    var copied=await out.copyPages(doc,doc.getPageIndices());
+    copied.forEach(function(p){out.addPage(p);});
+    setProgress((i+1)/files.length);
+  }
+  await savePdf(out,"merged.pdf",out.getPageCount()+" pages from "+files.length+" files");
+};
+async function copySelected(files,opts,keep){
+  var doc=await loadPdf(files[0]);
+  var idx=parsePages(opts.ranges,doc.getPageCount());
+  if(!idx.length)throw new Error("No valid pages in “"+opts.ranges+"”. This PDF has "+doc.getPageCount()+" pages.");
+  var use=keep?idx:doc.getPageIndices().filter(function(i){return idx.indexOf(i)===-1;});
+  if(!use.length)throw new Error("That would remove every page.");
+  needLib("PDF","PDFLib");
+  var out=await window.PDFLib.PDFDocument.create();
+  var copied=await out.copyPages(doc,use);
+  copied.forEach(function(p){out.addPage(p);});
+  await savePdf(out,baseName(files[0].name)+(keep?"-pages.pdf":"-trimmed.pdf"),use.length+" pages kept");
+}
+ENGINES.splitPdf=function(files,opts){return copySelected(files,opts,true);};
+ENGINES.removePages=function(files,opts){return copySelected(files,opts,false);};
+ENGINES.organizePdf=async function(files,opts){
+  var doc=await loadPdf(files[0]);
+  var order=String(opts.order||"").split(/[,\s]+/).filter(Boolean).map(function(s){return parseInt(s,10)-1;})
+    .filter(function(i){return i>=0&&i<doc.getPageCount();});
+  if(!order.length)throw new Error("Enter page numbers like 3,1,2. This PDF has "+doc.getPageCount()+" pages.");
+  var out=await window.PDFLib.PDFDocument.create();
+  var copied=await out.copyPages(doc,order);
+  copied.forEach(function(p){out.addPage(p);});
+  await savePdf(out,baseName(files[0].name)+"-organized.pdf",order.length+" pages in your order");
+};
+ENGINES.rotatePdf=async function(files,opts){
+  var doc=await loadPdf(files[0]),deg=parseInt(opts.deg,10);
+  doc.getPages().forEach(function(p){p.setRotation(window.PDFLib.degrees((p.getRotation().angle+deg)%360));});
+  await savePdf(doc,baseName(files[0].name)+"-rotated.pdf","All pages turned "+deg+"°");
+};
+ENGINES.cropPdf=async function(files,opts){
+  var doc=await loadPdf(files[0]),m=opts.margin/100;
+  doc.getPages().forEach(function(p){
+    var w=p.getWidth(),h=p.getHeight();
+    p.setCropBox(w*m,h*m,w*(1-2*m),h*(1-2*m));
+  });
+  await savePdf(doc,baseName(files[0].name)+"-cropped.pdf",opts.margin+"% trimmed from each side");
+};
+ENGINES.imagesToPdf=async function(files,opts){
+  needLib("PDF","PDFLib");
+  var doc=await window.PDFLib.PDFDocument.create();
+  var sizes={"A4":[595,842],"Letter":[612,792]};
+  for(var i=0;i<files.length;i++){
+    var canvas=await imageCanvas(files[i],2200);
+    var blob=await canvasBlob(canvas,"image/jpeg",(opts.quality||90)/100);
+    var img=await doc.embedJpg(await blob.arrayBuffer());
+    if(opts.size==="Fit image"){
+      var p0=doc.addPage([img.width*72/150,img.height*72/150]);
+      p0.drawImage(img,{x:0,y:0,width:p0.getWidth(),height:p0.getHeight()});
+    }else{
+      var s=sizes[opts.size]||sizes.A4;
+      var landscape=img.width>img.height;
+      var pw=landscape?s[1]:s[0],ph=landscape?s[0]:s[1];
+      var page=doc.addPage([pw,ph]);
+      var scale=Math.min((pw-48)/img.width,(ph-48)/img.height);
+      var w=img.width*scale,h=img.height*scale;
+      page.drawImage(img,{x:(pw-w)/2,y:(ph-h)/2,width:w,height:h});
+    }
+    setProgress((i+1)/files.length);
+  }
+  await savePdf(doc,files.length===1?baseName(files[0].name)+".pdf":"images.pdf",doc.getPageCount()+" pages");
+};
+ENGINES.idCardPdf=async function(files,opts){
+  if(files.length<2)throw new Error("Add 2 images: the front of the card first, then the back.");
+  needLib("PDF","PDFLib");
+  var doc=await window.PDFLib.PDFDocument.create();
+  var page=doc.addPage([595,842]);
+  var font=await doc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
+  var y=842-70;
+  page.drawText(opts.label||"ID Card — front and back",{x:50,y:y,size:16,font:font});
+  y-=30;
+  for(var i=0;i<2;i++){
+    var canvas=await imageCanvas(files[i],1600);
+    var blob=await canvasBlob(canvas,"image/jpeg",0.9);
+    var img=await doc.embedJpg(await blob.arrayBuffer());
+    var w=495,h=w*img.height/img.width;
+    if(h>330){h=330;w=h*img.width/img.height;}
+    y-=h;
+    page.drawImage(img,{x:(595-w)/2,y:y,width:w,height:h});
+    page.drawText(i===0?"FRONT":"BACK",{x:50,y:y-18,size:10,font:font});
+    y-=46;
+  }
+  await savePdf(doc,"id-card.pdf","Front + back on one A4 page");
+};
+ENGINES.compressPdf=async function(files,opts){
+  var levels={"Light (best quality)":[1.8,0.82],"Balanced":[1.35,0.68],"Strong (smallest)":[1.0,0.5]};
+  var cfg=levels[opts.level]||levels.Balanced;
+  setStatus("Rendering pages…");
+  var pages=await renderPdfPages(files[0],cfg[0],setProgress);
+  var doc=await canvasesToPdf(pages,cfg[1],false);
+  var size=await savePdf(doc,baseName(files[0].name)+"-compressed.pdf",
+    "Was "+fmtSize(files[0].size)+" · note: text becomes image, best for scans/photos");
+  if(size>=files[0].size)setStatus('<span class="ok">Done.</span> This PDF was already lean ('+fmtSize(files[0].size)+'), so keep whichever file is smaller.');
+};
+ENGINES.compressPdfExact=async function(files,opts){
+  var targetKB=parseInt(opts.target,10),target=targetKB*1024;
+  setStatus("Trying sizes to land under "+targetKB+"KB…");
+  var attempts=[[1.6,0.8],[1.4,0.7],[1.2,0.6],[1.0,0.5],[0.85,0.42],[0.7,0.35],[0.55,0.3],[0.45,0.25]];
+  var best=null;
+  for(var a=0;a<attempts.length;a++){
+    var pages=await renderPdfPages(files[0],attempts[a][0],null);
+    var doc=await canvasesToPdf(pages,attempts[a][1],false);
+    var bytes=await doc.save({useObjectStreams:true});
+    setProgress((a+1)/attempts.length);
+    if(bytes.length<=target){best={bytes:bytes,exact:true};break;}
+    if(!best||bytes.length<best.bytes.length)best={bytes:bytes,exact:false};
+  }
+  addResult(new Blob([best.bytes],{type:"application/pdf"}),baseName(files[0].name)+"-"+targetKB+"kb.pdf",
+    best.exact?"Under "+targetKB+"KB, ready to upload":"Smallest we could reach — try a larger target");
+};
+ENGINES.repairPdf=async function(files){
+  var doc=await loadPdf(files[0]);
+  await savePdf(doc,baseName(files[0].name)+"-repaired.pdf",doc.getPageCount()+" pages rebuilt");
+};
+ENGINES.flattenPdf=async function(files){
+  var doc=await loadPdf(files[0]);
+  try{doc.getForm().flatten();}catch(e){/* no form fields */}
+  await savePdf(doc,baseName(files[0].name)+"-flattened.pdf","Form fields locked into the page");
+};
+ENGINES.grayscalePdf=async function(files){
+  var pages=await renderPdfPages(files[0],1.6,setProgress);
+  var doc=await canvasesToPdf(pages,0.8,true);
+  await savePdf(doc,baseName(files[0].name)+"-grayscale.pdf","Black & white, cheaper to print");
+};
+ENGINES.pdfMetadata=async function(files,opts){
+  var doc=await loadPdf(files[0]);
+  var rows=[
+    ["Pages",doc.getPageCount()],
+    ["Title",doc.getTitle()||"—"],["Author",doc.getAuthor()||"—"],
+    ["Subject",doc.getSubject()||"—"],["Keywords",doc.getKeywords()||"—"],
+    ["Creator",doc.getCreator()||"—"],["Producer",doc.getProducer()||"—"],
+    ["Created",doc.getCreationDate()?doc.getCreationDate().toLocaleString():"—"],
+    ["Modified",doc.getModificationDate()?doc.getModificationDate().toLocaleString():"—"]
+  ];
+  addTextResult(rows.map(function(r){return r[0]+": "+r[1];}).join("\n"),
+    baseName(files[0].name)+"-metadata.txt","Hidden information inside this PDF");
+  if(opts.strip){
+    doc.setTitle("");doc.setAuthor("");doc.setSubject("");doc.setKeywords([]);
+    doc.setCreator("");doc.setProducer("");
+    await savePdf(doc,baseName(files[0].name)+"-clean.pdf","Metadata removed");
+  }
+};
+ENGINES.wordToPdf=async function(files){
+  needLib("ZIP","JSZip");
+  var zip=await window.JSZip.loadAsync(files[0]);
+  var entry=zip.file("word/document.xml");
+  if(!entry)throw new Error("That doesn't look like a .docx file.");
+  var xml=await entry.async("string");
+  var text=xml.replace(/<\/w:p>/g,"\n").replace(/<w:tab[^>]*\/>/g,"\t").replace(/<[^>]+>/g,"");
+  text=text.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+  await textLinesToPdf(text.split("\n"),baseName(files[0].name)+".pdf","Basic conversion: text & paragraphs");
+};
+async function textLinesToPdf(lines,name,note){
+  needLib("PDF","PDFLib");
+  var doc=await window.PDFLib.PDFDocument.create();
+  var font=await doc.embedFont(window.PDFLib.StandardFonts.Helvetica);
+  var page=doc.addPage([595,842]),y=842-56;
+  function wrap(line){
+    var words=String(line).split(/\s+/),out=[],cur="";
+    words.forEach(function(w){
+      var test=cur?cur+" "+w:w;
+      if(font.widthOfTextAtSize(test,11)>495&&cur){out.push(cur);cur=w;}else cur=test;
+    });
+    out.push(cur);return out;
+  }
+  lines.forEach(function(line){
+    wrap(line.replace(/[^\x20-\x7E]/g,"")).forEach(function(part){
+      if(y<56){page=doc.addPage([595,842]);y=842-56;}
+      if(part)page.drawText(part,{x:50,y:y,size:11,font:font,lineHeight:15});
+      y-=15;
+    });
+  });
+  await savePdf(doc,name,note);
+}
+ENGINES.htmlToPdf=async function(files){
+  var raw=await files[0].text();
+  var text=raw;
+  if(/<html|<body|<p[\s>]/i.test(raw)){
+    var parsed=new DOMParser().parseFromString(raw,"text/html");
+    text=(parsed.body?parsed.body.innerText:raw)||raw;
+  }
+  await textLinesToPdf(text.split("\n"),baseName(files[0].name)+".pdf","Text layout version");
+};
+ENGINES.textToPdf=async function(files,opts){
+  if(!String(opts.text||"").trim())throw new Error("Type or paste some text first.");
+  await textLinesToPdf([opts.title||"",""].concat(String(opts.text).split("\n")),"document.pdf","Created in your browser");
+};
+ENGINES.pdfToWord=async function(files){
+  needLib("ZIP","JSZip");
+  setStatus("Converting your PDF to Word (DOCX)… extracting the text page by page.");
+  var pages=await pdfTextPages(files[0]);
+  var pageParas=pages.map(function(p){
+    return p.split("\n").map(function(l){return l.trim();}).filter(Boolean);
+  });
+  if(!pageParas.some(function(p){return p.length;}))
+    throw new Error("No selectable text found — this looks like a scanned PDF. OCR arrives in phase 2.");
+  var body=pageParas.map(function(paras,pi){
+    var ps=paras.map(function(p){
+      return '<w:p><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr>'+
+        '<w:r><w:t xml:space="preserve">'+esc(p)+"</w:t></w:r></w:p>";
+    }).join("");
+    if(pi<pageParas.length-1)ps+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    return ps;
+  }).join("");
+  body+='<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'+
+    '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>';
+  var zip=new window.JSZip();
+  zip.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+  zip.file("_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file("word/document.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+"</w:body></w:document>");
+  var blob=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+  addResult(blob,baseName(files[0].name)+".docx","Editable text version · "+pages.length+" pages");
+};
+ENGINES.pdfToImages=async function(files,opts){
+  var scales={"Screen (96 dpi)":1.33,"Normal (150 dpi)":2.08,"High (300 dpi)":4.17};
+  var pages=await renderPdfPages(files[0],scales[opts.scale]||2.08,setProgress);
+  var fmt=opts.format||"JPG",items=[];
+  for(var i=0;i<pages.length;i++){
+    var blob=await canvasBlob(pages[i],mimeFor(fmt),(opts.quality||90)/100);
+    items.push({name:baseName(files[0].name)+"-page-"+(i+1)+"."+extFor(fmt),blob:blob});
+  }
+  if(items.length===1)addResult(items[0].blob,items[0].name,"1 page");
+  else await zipResults(items,baseName(files[0].name)+"-images.zip");
+};
+ENGINES.pdfToText=async function(files){
+  var pages=await pdfTextPages(files[0]);
+  var text=pages.map(function(p,i){return "--- Page "+(i+1)+" ---\n"+p;}).join("\n\n");
+  if(!text.replace(/--- Page \d+ ---/g,"").trim())throw new Error("No selectable text found — this looks like a scanned PDF. OCR arrives in phase 2.");
+  addTextResult(text,baseName(files[0].name)+".txt",pages.length+" pages");
+};
+ENGINES.pdfToMarkdown=async function(files){
+  var pages=await pdfTextPages(files[0]);
+  var md="# "+baseName(files[0].name)+"\n\n"+pages.map(function(p){return p.split("\n").join("\n\n");}).join("\n\n---\n\n");
+  addTextResult(md,baseName(files[0].name)+".md","Ready for notes & AI tools");
+};
+ENGINES.pdfToCsv=async function(files){
+  var pages=await pdfTextPages(files[0]);
+  var rows=[];
+  pages.forEach(function(p){
+    p.split("\n").forEach(function(line){
+      var cells=line.split(/\s{2,}|\t/).map(function(c){return '"'+c.replace(/"/g,'""')+'"';});
+      if(cells.join("").replace(/"/g,"").trim())rows.push(cells.join(","));
+    });
+  });
+  addTextResult(rows.join("\n"),baseName(files[0].name)+".csv","Opens in Excel / Google Sheets");
+};
+
+ENGINES.editPdf=async function(files,opts){
+  var doc=await loadPdf(files[0]);
+  var font=await doc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
+  var idx=Math.min(Math.max((opts.page||1)-1,0),doc.getPageCount()-1);
+  var page=doc.getPage(idx),w=page.getWidth(),h=page.getHeight();
+  var size=opts.size||16,tw=font.widthOfTextAtSize(opts.text||"",size);
+  var pos={"Top left":[40,h-50],"Top right":[w-40-tw,h-50],"Bottom left":[40,40],
+    "Bottom right":[w-40-tw,40],"Center":[(w-tw)/2,h/2]}[opts.pos]||[40,40];
+  page.drawText(opts.text||"",{x:pos[0],y:pos[1],size:size,font:font,color:hexRgb(opts.color)});
+  await savePdf(doc,baseName(files[0].name)+"-edited.pdf","Text added on page "+(idx+1));
+};
+ENGINES.watermarkPdf=async function(files,opts){
+  var doc=await loadPdf(files[0]);
+  var font=await doc.embedFont(window.PDFLib.StandardFonts.HelveticaBold);
+  doc.getPages().forEach(function(page){
+    var w=page.getWidth(),h=page.getHeight(),size=opts.size||54;
+    var tw=font.widthOfTextAtSize(opts.text||"",size);
+    page.drawText(opts.text||"",{x:(w-tw)/2,y:h/2,size:size,font:font,
+      color:window.PDFLib.rgb(0.55,0.55,0.6),opacity:(opts.opacity||25)/100,
+      rotate:window.PDFLib.degrees(35)});
+  });
+  await savePdf(doc,baseName(files[0].name)+"-watermarked.pdf","Watermark on "+doc.getPageCount()+" pages");
+};
+ENGINES.pageNumbers=async function(files,opts){
+  var doc=await loadPdf(files[0]);
+  var font=await doc.embedFont(window.PDFLib.StandardFonts.Helvetica);
+  var total=doc.getPageCount();
+  doc.getPages().forEach(function(page,i){
+    var n=(opts.start||1)+i;
+    var label=opts.style==="Page 1"?"Page "+n:opts.style==="1 / total"?n+" / "+total:String(n);
+    var w=page.getWidth(),h=page.getHeight(),tw=font.widthOfTextAtSize(label,11);
+    var x=opts.pos.indexOf("right")>-1?w-40-tw:opts.pos.indexOf("left")>-1?40:(w-tw)/2;
+    var y=opts.pos.indexOf("Top")===0?h-36:30;
+    page.drawText(label,{x:x,y:y,size:11,font:font,color:window.PDFLib.rgb(0.3,0.32,0.38)});
+  });
+  await savePdf(doc,baseName(files[0].name)+"-numbered.pdf",total+" pages numbered");
+};
+ENGINES.headerFooter=async function(files,opts){
+  if(!opts.header&&!opts.footer)throw new Error("Type a header, a footer, or both.");
+  var doc=await loadPdf(files[0]);
+  var font=await doc.embedFont(window.PDFLib.StandardFonts.Helvetica);
+  doc.getPages().forEach(function(page){
+    var w=page.getWidth(),h=page.getHeight();
+    if(opts.header)page.drawText(opts.header,{x:(w-font.widthOfTextAtSize(opts.header,11))/2,y:h-34,size:11,font:font,color:window.PDFLib.rgb(0.3,0.32,0.38)});
+    if(opts.footer)page.drawText(opts.footer,{x:(w-font.widthOfTextAtSize(opts.footer,11))/2,y:28,size:11,font:font,color:window.PDFLib.rgb(0.3,0.32,0.38)});
+  });
+  await savePdf(doc,baseName(files[0].name)+"-header-footer.pdf","On every page");
+};
+ENGINES.signPdf=async function(files,opts){
+  var c=$("#sigCanvas");
+  var blank=makeCanvas(c.width,c.height);
+  if(c.toDataURL()===blank.toDataURL())throw new Error("Draw your signature in the box first.");
+  var doc=await loadPdf(files[0]);
+  var blob=await canvasBlob(c,"image/png");
+  var img=await doc.embedPng(await blob.arrayBuffer());
+  var idx=opts.page>0?Math.min(opts.page-1,doc.getPageCount()-1):doc.getPageCount()-1;
+  var page=doc.getPage(idx),w=page.getWidth();
+  var sw=170,sh=sw*img.height/img.width;
+  var x=opts.pos==="Bottom left"?40:opts.pos==="Bottom center"?(w-sw)/2:w-40-sw;
+  page.drawImage(img,{x:x,y:44,width:sw,height:sh});
+  await savePdf(doc,baseName(files[0].name)+"-signed.pdf","Signature on page "+(idx+1));
+};
+ENGINES.fillForm=async function(files,opts){
+  var doc=await loadPdf(files[0]);
+  var form=doc.getForm(),fields=form.getFields();
+  if(!fields.length)throw new Error("This PDF has no fillable form fields. Use Edit PDF or Sign PDF to write on it.");
+  var names=fields.map(function(f){return f.getName()+" ("+f.constructor.name.replace("PDF","")+")";});
+  var values={};
+  String(opts.values||"").split("\n").forEach(function(line){
+    var m=line.match(/^\s*([^=]+?)\s*=\s*(.*)$/);if(m)values[m[1]]=m[2];
+  });
+  var filled=0;
+  fields.forEach(function(f){
+    if(!(f.getName() in values))return;
+    try{
+      if(f.setText){f.setText(values[f.getName()]);filled++;}
+      else if(f.check&&/^(yes|true|1|x)$/i.test(values[f.getName()])){f.check();filled++;}
+      else if(f.select){f.select(values[f.getName()]);filled++;}
+    }catch(e){/* field type mismatch */}
+  });
+  addTextResult("Fields in this PDF:\n"+names.join("\n"),baseName(files[0].name)+"-fields.txt",
+    filled?filled+" field(s) filled":"Copy a field name, then fill it as: name = value");
+  if(filled)await savePdf(doc,baseName(files[0].name)+"-filled.pdf",filled+" fields filled");
+};
+ENGINES.redactPdf=async function(files,opts){
+  var doc=await loadPdf(files[0]);
+  var idx=Math.min(Math.max((opts.page||1)-1,0),doc.getPageCount()-1);
+  var page=doc.getPage(idx),w=page.getWidth(),h=page.getHeight();
+  page.drawRectangle({x:w*opts.x/100,y:h*(1-(opts.y+opts.h)/100),width:w*opts.w/100,height:h*opts.h/100,
+    color:window.PDFLib.rgb(0,0,0)});
+  await savePdf(doc,baseName(files[0].name)+"-redacted.pdf","Black box on page "+(idx+1)+" · for true redaction also flatten/print to image");
+};
+ENGINES.comparePdf=async function(files){
+  if(files.length<2)throw new Error("Add 2 PDFs to compare.");
+  var a=(await pdfTextPages(files[0])).join("\n"),b=(await pdfTextPages(files[1])).join("\n");
+  function words(t){var s={};t.toLowerCase().split(/[^a-z0-9]+/).forEach(function(w){if(w)s[w]=1;});return s;}
+  var wa=words(a),wb=words(b),ka=Object.keys(wa),kb=Object.keys(wb);
+  var shared=ka.filter(function(w){return wb[w];}).length;
+  var sim=ka.length||kb.length?Math.round(200*shared/(ka.length+kb.length)):100;
+  var onlyA=ka.filter(function(w){return !wb[w];}).slice(0,60);
+  var onlyB=kb.filter(function(w){return !wa[w];}).slice(0,60);
+  addTextResult(
+    files[0].name+" vs "+files[1].name+"\nText similarity: "+sim+"%\n"+
+    "Unique words: "+ka.length+" vs "+kb.length+" · shared: "+shared+"\n\n"+
+    "Only in first (sample): "+(onlyA.join(", ")||"—")+"\n\nOnly in second (sample): "+(onlyB.join(", ")||"—"),
+    "pdf-comparison.txt",sim+"% similar");
+};
+ENGINES.bookletPdf=async function(files){
+  var doc=await loadPdf(files[0]),n=doc.getPageCount();
+  var total=Math.ceil(n/4)*4,order=[];
+  for(var i=0;i<total/2;i++){
+    var a=total-i,b=i+1;
+    if(i%2===0){order.push(a,b);}else{order.push(b,a);}
+  }
+  var valid=order.map(function(p){return p-1;}).filter(function(p){return p<n;});
+  var out=await window.PDFLib.PDFDocument.create();
+  var copied=await out.copyPages(doc,valid);
+  copied.forEach(function(p){out.addPage(p);});
+  await savePdf(out,baseName(files[0].name)+"-booklet.pdf","Print double-sided, fold in half");
+};
+ENGINES.duplicatePages=async function(files,opts){
+  var doc=await loadPdf(files[0]);
+  var idx=parsePages(opts.ranges,doc.getPageCount());
+  if(!idx.length)throw new Error("No valid pages in “"+opts.ranges+"”.");
+  var order=[];
+  doc.getPageIndices().forEach(function(i){
+    order.push(i);
+    if(idx.indexOf(i)>-1)for(var t=0;t<(opts.times||1);t++)order.push(i);
+  });
+  var out=await window.PDFLib.PDFDocument.create();
+  var copied=await out.copyPages(doc,order);
+  copied.forEach(function(p){out.addPage(p);});
+  await savePdf(out,baseName(files[0].name)+"-duplicated.pdf",order.length+" pages total");
+};
+
+/* ================= image engines ================= */
+async function eachImage(files,fn,zipName){
+  var items=[];
+  for(var i=0;i<files.length;i++){
+    items.push(await fn(files[i],i));
+    setProgress((i+1)/files.length);
+  }
+  if(items.length===1)addResult(items[0].blob,items[0].name,items[0].note);
+  else await zipResults(items,zipName||"images.zip");
+}
+ENGINES.compressImage=function(files,opts){
+  return eachImage(files,async function(f){
+    var c=await imageCanvas(f,opts.maxw>0?opts.maxw:0);
+    if(opts.format==="JPG"||opts.format==="WebP"){
+      var bg=makeCanvas(c.width,c.height),bx=bg.getContext("2d");
+      bx.fillStyle="#ffffff";bx.fillRect(0,0,bg.width,bg.height);bx.drawImage(c,0,0);c=bg;
+    }
+    var blob=await canvasBlob(c,mimeFor(opts.format),opts.quality/100);
+    return{blob:blob,name:baseName(f.name)+"-compressed."+extFor(opts.format),
+      note:"Was "+fmtSize(f.size)+" · "+c.width+"×"+c.height};
+  },"compressed-images.zip");
+};
+ENGINES.compressExact=async function(files,opts){
+  var targetKB=parseInt(opts.target,10);
+  var c=await imageCanvas(files[0],0);
+  var bg=makeCanvas(c.width,c.height),bx=bg.getContext("2d");
+  bx.fillStyle="#ffffff";bx.fillRect(0,0,bg.width,bg.height);bx.drawImage(c,0,0);
+  var r=await encodeUnderKB(bg,targetKB);
+  addResult(r.blob,baseName(files[0].name)+"-"+targetKB+"kb.jpg",
+    (r.exact?"Under "+targetKB+"KB":"Smallest possible")+" · "+r.canvas.width+"×"+r.canvas.height+" · was "+fmtSize(files[0].size));
+};
+ENGINES.resizeImage=function(files,opts){
+  return eachImage(files,async function(f){
+    var img=await decodeImage(f);
+    var w=opts.w>0?opts.w:0,h=opts.h>0?opts.h:0;
+    if(!w&&!h)throw new Error("Set a width, a height, or both.");
+    if(!w)w=Math.round(img.naturalWidth*h/img.naturalHeight);
+    if(!h)h=Math.round(img.naturalHeight*w/img.naturalWidth);
+    var c=makeCanvas(w,h),ctx=c.getContext("2d");
+    if(opts.format!=="PNG"){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);}
+    ctx.drawImage(img,0,0,w,h);
+    var blob=await canvasBlob(c,mimeFor(opts.format),0.92);
+    return{blob:blob,name:baseName(f.name)+"-"+w+"x"+h+"."+extFor(opts.format),note:w+"×"+h+" px"};
+  },"resized-images.zip");
+};
+var PHOTO_PRESETS={
+ "Passport photo 413×531 · under 100KB":[413,531,100],
+ "FPSC/PPSC photo 200×250 · under 50KB":[200,250,50],
+ "Signature 300×100 · under 20KB":[300,100,20],
+ "SSC photo 200×230 · under 50KB":[200,230,50],
+ "UPSC photo 350×350 · under 300KB":[350,350,300],
+ "CNIC photo 300×400 · under 100KB":[300,400,100]
+};
+function coverCanvas(img,w,h){
+  var c=makeCanvas(w,h),ctx=c.getContext("2d");
+  var s=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+  var dw=img.naturalWidth*s,dh=img.naturalHeight*s;
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);
+  ctx.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
+  return c;
+}
+ENGINES.photoSignature=async function(files,opts){
+  var p=PHOTO_PRESETS[opts.preset]||[200,250,50];
+  var img=await decodeImage(files[0]);
+  var c=coverCanvas(img,p[0],p[1]);
+  var r=await encodeUnderKB(c,p[2]);
+  addResult(r.blob,baseName(files[0].name)+"-exam.jpg",
+    p[0]+"×"+p[1]+" px · "+(r.exact?"under "+p[2]+"KB":"smallest possible")+" · ready for the form");
+};
+ENGINES.passport=async function(files,opts){
+  var sizes={"Pakistan/India 35×45mm":[413,531],"UK/EU 35×45mm":[413,531],"US visa 2×2 inch":[600,600],"China 33×48mm":[390,567]};
+  var s=sizes[opts.preset]||sizes["Pakistan/India 35×45mm"];
+  var img=await decodeImage(files[0]);
+  var single=coverCanvas(img,s[0],s[1]);
+  var r=await encodeUnderKB(single,200);
+  addResult(r.blob,"passport-photo.jpg",opts.preset+" · "+s[0]+"×"+s[1]+" px");
+  var copies=parseInt(opts.copies,10),cols=copies===4?2:3,rows=Math.ceil(copies/cols);
+  var sheet=makeCanvas(cols*s[0]+(cols+1)*24,rows*s[1]+(rows+1)*24);
+  var sx=sheet.getContext("2d");sx.fillStyle="#ffffff";sx.fillRect(0,0,sheet.width,sheet.height);
+  for(var i=0;i<copies;i++){
+    var x=24+(i%cols)*(s[0]+24),y=24+Math.floor(i/cols)*(s[1]+24);
+    sx.drawImage(single,x,y);
+    sx.strokeStyle="#cccccc";sx.strokeRect(x,y,s[0],s[1]);
+  }
+  addResult(await canvasBlob(sheet,"image/jpeg",0.92),"passport-sheet.jpg",copies+" copies · print at 300 dpi");
+};
+ENGINES.upscale=function(files,opts){
+  return eachImage(files,async function(f){
+    var img=await decodeImage(f),factor=opts.factor==="4×"?4:2;
+    var c=makeCanvas(img.naturalWidth*factor,img.naturalHeight*factor);
+    var ctx=c.getContext("2d");ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+    ctx.drawImage(img,0,0,c.width,c.height);
+    var blob=await canvasBlob(c,mimeFor(opts.format),0.95);
+    return{blob:blob,name:baseName(f.name)+"-"+factor+"x."+extFor(opts.format),note:c.width+"×"+c.height+" px"};
+  },"upscaled-images.zip");
+};
+ENGINES.convertImage=function(files,opts){
+  return eachImage(files,async function(f){
+    var c=await imageCanvas(f,0);
+    if(opts.format!=="PNG"){
+      var bg=makeCanvas(c.width,c.height),bx=bg.getContext("2d");
+      bx.fillStyle="#ffffff";bx.fillRect(0,0,bg.width,bg.height);bx.drawImage(c,0,0);c=bg;
+    }
+    var blob=await canvasBlob(c,mimeFor(opts.format),(opts.quality||90)/100);
+    return{blob:blob,name:baseName(f.name)+"."+extFor(opts.format),note:c.width+"×"+c.height+" px"};
+  },"converted-images.zip");
+};
+ENGINES.svgConvert=async function(files,opts){
+  var img=await decodeImage(files[0]);
+  var w=opts.w>0?opts.w:1024;
+  var ratio=img.naturalHeight&&img.naturalWidth?img.naturalHeight/img.naturalWidth:1;
+  var c=makeCanvas(w,w*ratio),ctx=c.getContext("2d");
+  if(opts.format==="JPG"){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);}
+  ctx.drawImage(img,0,0,c.width,c.height);
+  addResult(await canvasBlob(c,mimeFor(opts.format),0.95),baseName(files[0].name)+"."+extFor(opts.format),c.width+"×"+c.height+" px");
+};
+ENGINES.ico=async function(files,opts){
+  var size=parseInt(opts.size,10);
+  var img=await decodeImage(files[0]);
+  var c=coverCanvas(img,size,size);
+  var png=await canvasBlob(c,"image/png");
+  var pngBytes=new Uint8Array(await png.arrayBuffer());
+  var out=new Uint8Array(22+pngBytes.length),v=new DataView(out.buffer);
+  v.setUint16(0,0,true);v.setUint16(2,1,true);v.setUint16(4,1,true);
+  out[6]=size>=256?0:size;out[7]=size>=256?0:size;out[8]=0;out[9]=0;
+  v.setUint16(10,1,true);v.setUint16(12,32,true);
+  v.setUint32(14,pngBytes.length,true);v.setUint32(18,22,true);
+  out.set(pngBytes,22);
+  addResult(new Blob([out],{type:"image/x-icon"}),"favicon.ico",size+"×"+size+" px");
+};
+
+ENGINES.photoEditor=async function(files,opts){
+  var img=await decodeImage(files[0]);
+  var c=makeCanvas(img.naturalWidth,img.naturalHeight),ctx=c.getContext("2d");
+  var look=opts.look==="Grayscale"?" grayscale(1)":opts.look==="Sepia"?" sepia(0.8)":opts.look==="Invert"?" invert(1)":"";
+  ctx.filter="brightness("+opts.brightness+"%) contrast("+opts.contrast+"%) saturate("+opts.saturate+"%)"+look;
+  ctx.drawImage(img,0,0);
+  addResult(await canvasBlob(c,"image/jpeg",0.92),baseName(files[0].name)+"-edited.jpg","Filters applied");
+};
+ENGINES.cropImage=async function(files,opts){
+  var img=await decodeImage(files[0]);
+  var ratios={"1:1 square":1,"4:5 portrait":0.8,"16:9 wide":16/9,"9:16 story":9/16,"3:2 photo":1.5,"Circle (PNG)":1};
+  var r=ratios[opts.ratio]||1,W=img.naturalWidth,H=img.naturalHeight;
+  var w=W,h=W/r;if(h>H){h=H;w=H*r;}
+  var c=makeCanvas(w,h),ctx=c.getContext("2d");
+  if(opts.ratio==="Circle (PNG)"){
+    ctx.beginPath();ctx.arc(w/2,h/2,Math.min(w,h)/2,0,Math.PI*2);ctx.clip();
+  }
+  ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h,0,0,w,h);
+  var fmt=opts.ratio==="Circle (PNG)"?"PNG":"JPG";
+  addResult(await canvasBlob(c,mimeFor(fmt),0.92),baseName(files[0].name)+"-cropped."+extFor(fmt),c.width+"×"+c.height+" px");
+};
+ENGINES.rotateFlip=function(files,opts){
+  return eachImage(files,async function(f){
+    var img=await decodeImage(f),W=img.naturalWidth,H=img.naturalHeight;
+    var swap=opts.mode.indexOf("90")>-1;
+    var c=makeCanvas(swap?H:W,swap?W:H),ctx=c.getContext("2d");
+    ctx.translate(c.width/2,c.height/2);
+    if(opts.mode==="Rotate 90° right")ctx.rotate(Math.PI/2);
+    else if(opts.mode==="Rotate 90° left")ctx.rotate(-Math.PI/2);
+    else if(opts.mode==="Rotate 180°")ctx.rotate(Math.PI);
+    else if(opts.mode==="Flip horizontal")ctx.scale(-1,1);
+    else if(opts.mode==="Flip vertical")ctx.scale(1,-1);
+    ctx.drawImage(img,-W/2,-H/2);
+    return{blob:await canvasBlob(c,"image/jpeg",0.92),name:baseName(f.name)+"-rotated.jpg",note:opts.mode};
+  },"rotated-images.zip");
+};
+ENGINES.watermarkImage=function(files,opts){
+  return eachImage(files,async function(f){
+    var c=await imageCanvas(f,0),ctx=c.getContext("2d");
+    var size=Math.max(18,Math.round(c.width/18));
+    ctx.font="700 "+size+"px 'Plus Jakarta Sans',sans-serif";
+    ctx.fillStyle="rgba(255,255,255,"+(opts.opacity/100)+")";
+    ctx.shadowColor="rgba(0,0,0,0.45)";ctx.shadowBlur=6;
+    var tw=ctx.measureText(opts.text).width;
+    if(opts.pos==="Tiled diagonal"){
+      ctx.save();ctx.translate(c.width/2,c.height/2);ctx.rotate(-0.5);
+      for(var y=-c.height;y<c.height;y+=size*4)
+        for(var x=-c.width;x<c.width;x+=tw+size*3)ctx.fillText(opts.text,x,y);
+      ctx.restore();
+    }else if(opts.pos==="Center")ctx.fillText(opts.text,(c.width-tw)/2,c.height/2);
+    else if(opts.pos==="Bottom left")ctx.fillText(opts.text,24,c.height-24);
+    else ctx.fillText(opts.text,c.width-tw-24,c.height-24);
+    return{blob:await canvasBlob(c,"image/jpeg",0.92),name:baseName(f.name)+"-watermarked.jpg",note:"Watermark added"};
+  },"watermarked-images.zip");
+};
+ENGINES.blurImage=async function(files,opts){
+  var c=await imageCanvas(files[0],0),ctx=c.getContext("2d");
+  if(opts.mode==="Whole image"){
+    var b=makeCanvas(c.width,c.height),bx=b.getContext("2d");
+    bx.filter="blur("+opts.amount+"px)";bx.drawImage(c,0,0);
+    addResult(await canvasBlob(b,"image/jpeg",0.92),baseName(files[0].name)+"-blurred.jpg","Whole image blurred");
+    return;
+  }
+  var rw=c.width*opts.region/100,rh=c.height*opts.region/100;
+  var x=(c.width-rw)/2,y=(c.height-rh)/2;
+  var region=makeCanvas(rw,rh),rx=region.getContext("2d");
+  rx.filter="blur("+opts.amount+"px)";
+  rx.drawImage(c,x-opts.amount*2,y-opts.amount*2,rw+opts.amount*4,rh+opts.amount*4,-opts.amount*2,-opts.amount*2,rw+opts.amount*4,rh+opts.amount*4);
+  ctx.drawImage(region,x,y);
+  addResult(await canvasBlob(c,"image/jpeg",0.92),baseName(files[0].name)+"-blurred.jpg","Centre region blurred — check it covers what you need");
+};
+ENGINES.borderImage=async function(files,opts){
+  var img=await decodeImage(files[0]),px=Math.max(1,opts.px||24);
+  if(opts.mode==="Rounded corners"){
+    var c=makeCanvas(img.naturalWidth,img.naturalHeight),ctx=c.getContext("2d");
+    var r=Math.min(px,c.width/2,c.height/2);
+    ctx.beginPath();
+    ctx.moveTo(r,0);ctx.arcTo(c.width,0,c.width,c.height,r);ctx.arcTo(c.width,c.height,0,c.height,r);
+    ctx.arcTo(0,c.height,0,0,r);ctx.arcTo(0,0,c.width,0,r);ctx.closePath();ctx.clip();
+    ctx.drawImage(img,0,0);
+    addResult(await canvasBlob(c,"image/png"),baseName(files[0].name)+"-rounded.png","Transparent corners");
+  }else{
+    var c2=makeCanvas(img.naturalWidth+px*2,img.naturalHeight+px*2),x2=c2.getContext("2d");
+    x2.fillStyle=opts.color;x2.fillRect(0,0,c2.width,c2.height);
+    x2.drawImage(img,px,px);
+    addResult(await canvasBlob(c2,"image/jpeg",0.92),baseName(files[0].name)+"-border.jpg",px+"px border");
+  }
+};
+ENGINES.collage=async function(files,opts){
+  if(files.length<2)throw new Error("Add at least 2 images for a collage.");
+  var cols=parseInt(opts.cols,10),rows=Math.ceil(files.length/cols);
+  var cell=600,gap=opts.gap||0;
+  var c=makeCanvas(cols*cell+(cols+1)*gap,rows*cell+(rows+1)*gap),ctx=c.getContext("2d");
+  ctx.fillStyle=opts.color;ctx.fillRect(0,0,c.width,c.height);
+  for(var i=0;i<files.length;i++){
+    var img=await decodeImage(files[i]);
+    var tile=coverCanvas(img,cell,cell);
+    ctx.drawImage(tile,gap+(i%cols)*(cell+gap),gap+Math.floor(i/cols)*(cell+gap));
+    setProgress((i+1)/files.length);
+  }
+  addResult(await canvasBlob(c,"image/jpeg",0.9),"collage.jpg",files.length+" photos · "+cols+" columns");
+};
+ENGINES.meme=async function(files,opts){
+  var c=await imageCanvas(files[0],1400),ctx=c.getContext("2d");
+  var size=Math.max(24,Math.round(c.width/11));
+  ctx.font="800 "+size+"px Impact,'Arial Black',sans-serif";
+  ctx.textAlign="center";ctx.lineWidth=Math.max(3,size/9);
+  ctx.strokeStyle="#000000";ctx.fillStyle="#ffffff";
+  if(opts.top){ctx.strokeText(opts.top.toUpperCase(),c.width/2,size+14,c.width-30);ctx.fillText(opts.top.toUpperCase(),c.width/2,size+14,c.width-30);}
+  if(opts.bottom){ctx.strokeText(opts.bottom.toUpperCase(),c.width/2,c.height-20,c.width-30);ctx.fillText(opts.bottom.toUpperCase(),c.width/2,c.height-20,c.width-30);}
+  addResult(await canvasBlob(c,"image/jpeg",0.92),baseName(files[0].name)+"-meme.jpg","Ready to share");
+};
+ENGINES.palette=async function(files){
+  var c=await imageCanvas(files[0],160),ctx=c.getContext("2d");
+  var data=ctx.getImageData(0,0,c.width,c.height).data,buckets={};
+  for(var i=0;i<data.length;i+=16){
+    if(data[i+3]<200)continue;
+    var key=[data[i]>>5,data[i+1]>>5,data[i+2]>>5].join(",");
+    if(!buckets[key])buckets[key]={n:0,r:0,g:0,b:0};
+    buckets[key].n++;buckets[key].r+=data[i];buckets[key].g+=data[i+1];buckets[key].b+=data[i+2];
+  }
+  var top=Object.keys(buckets).map(function(k){return buckets[k];})
+    .sort(function(a,b){return b.n-a.n;}).slice(0,8)
+    .map(function(b){
+      var hex="#"+[b.r,b.g,b.b].map(function(v){return Math.round(v/b.n).toString(16).padStart(2,"0");}).join("");
+      return hex.toUpperCase();
+    });
+  var div=document.createElement("div");div.className="result";
+  div.innerHTML='<div class="meta"><b>Main colours</b><span>Tap a code to copy it</span></div>'+
+    '<div class="swatches">'+top.map(function(hex){
+      return '<button type="button" class="swatch" data-hex="'+hex+'" style="border:0;background:transparent;color:inherit;padding:0;min-height:44px"><i style="background:'+hex+'"></i>'+hex+'</button>';
+    }).join("")+"</div>";
+  div.querySelectorAll("[data-hex]").forEach(function(b){
+    b.addEventListener("click",function(){if(navigator.clipboard)navigator.clipboard.writeText(b.getAttribute("data-hex"));});
+  });
+  $("#results").appendChild(div);
+  addTextResult(top.join("\n"),"palette.txt","Hex codes, most common first");
+};
+var SOCIAL_PRESETS={
+ "Instagram post 1080×1080":[1080,1080],"Instagram portrait 1080×1350":[1080,1350],
+ "Story/Reel 1080×1920":[1080,1920],"YouTube thumbnail 1280×720":[1280,720],
+ "Facebook cover 1640×924":[1640,924],"WhatsApp DP 500×500":[500,500]
+};
+ENGINES.socialResize=async function(files,opts){
+  var s=SOCIAL_PRESETS[opts.preset]||[1080,1080];
+  var img=await decodeImage(files[0]);
+  var c=coverCanvas(img,s[0],s[1]);
+  addResult(await canvasBlob(c,"image/jpeg",0.92),baseName(files[0].name)+"-social.jpg",opts.preset);
+};
+function stripLightBackground(canvas,tolerance,fill){
+  var ctx=canvas.getContext("2d");
+  var img=ctx.getImageData(0,0,canvas.width,canvas.height),d=img.data;
+  var threshold=tolerance/100*255,feather=28;
+  var fillRgb=null;
+  if(fill){var n=parseInt(fill.replace("#",""),16);fillRgb=[(n>>16)&255,(n>>8)&255,n&255];}
+  for(var i=0;i<d.length;i+=4){
+    var light=Math.min(d[i],d[i+1],d[i+2]);
+    if(light>threshold){
+      if(fillRgb){d[i]=fillRgb[0];d[i+1]=fillRgb[1];d[i+2]=fillRgb[2];d[i+3]=255;}
+      else d[i+3]=0;
+    }else if(light>threshold-feather&&!fillRgb){
+      d[i+3]=Math.round(255*(threshold-light)/feather);
+    }
+  }
+  ctx.putImageData(img,0,0);
+  return canvas;
+}
+ENGINES.bgRemove=async function(files,opts){
+  var c=await imageCanvas(files[0],1800);
+  stripLightBackground(c,opts.tolerance,null);
+  addResult(await canvasBlob(c,"image/png"),baseName(files[0].name)+"-no-bg.png",
+    "Transparent PNG · works best on white/light backdrops; full AI cut-out in phase 2");
+};
+ENGINES.bgColor=async function(files,opts){
+  var colors={"White":"#ffffff","Blue (ID photo)":"#2e6fd8","Light grey":"#e8ebf2","Custom":opts.custom};
+  var c=await imageCanvas(files[0],1800);
+  stripLightBackground(c,opts.tolerance,colors[opts.color]||"#ffffff");
+  addResult(await canvasBlob(c,"image/jpeg",0.92),baseName(files[0].name)+"-new-bg.jpg",opts.color+" background");
+};
+ENGINES.exifView=async function(files){
+  var lines=["File: "+files[0].name,"Size: "+fmtSize(files[0].size),"Type: "+(files[0].type||"unknown")];
+  try{
+    var img=await decodeImage(files[0]);
+    lines.push("Dimensions: "+img.naturalWidth+"×"+img.naturalHeight+" px");
+  }catch(e){/* keep going */}
+  if(window.exifr){
+    try{
+      var ex=await window.exifr.parse(files[0],{gps:true});
+      if(ex){
+        Object.keys(ex).forEach(function(k){
+          var v=ex[k];
+          if(v instanceof Date)v=v.toLocaleString();
+          else if(typeof v==="object")v=JSON.stringify(v);
+          lines.push(k+": "+v);
+        });
+        if(ex.latitude!=null)lines.push("⚠ GPS location is embedded in this photo — use Remove Metadata before sharing.");
+      }else lines.push("No EXIF metadata found in this image.");
+    }catch(e){lines.push("Could not read EXIF from this file.");}
+  }
+  addTextResult(lines.join("\n"),baseName(files[0].name)+"-metadata.txt","What this photo reveals");
+};
+ENGINES.exifRemove=function(files){
+  return eachImage(files,async function(f){
+    var c=await imageCanvas(f,0);
+    var bg=makeCanvas(c.width,c.height),bx=bg.getContext("2d");
+    bx.fillStyle="#ffffff";bx.fillRect(0,0,bg.width,bg.height);bx.drawImage(c,0,0);
+    return{blob:await canvasBlob(bg,"image/jpeg",0.92),name:baseName(f.name)+"-clean.jpg",
+      note:"EXIF & GPS removed"};
+  },"clean-images.zip");
+};
+ENGINES.imageInfo=async function(files){
+  var lines=[];
+  for(var i=0;i<files.length;i++){
+    var f=files[i];
+    try{
+      var img=await decodeImage(f);
+      var gcd=function(a,b){return b?gcd(b,a%b):a;};
+      var g=gcd(img.naturalWidth,img.naturalHeight);
+      lines.push(f.name+"\n  "+img.naturalWidth+"×"+img.naturalHeight+" px · ratio "+
+        (img.naturalWidth/g)+":"+(img.naturalHeight/g)+" · "+fmtSize(f.size)+" · "+(f.type||"unknown type"));
+    }catch(e){lines.push(f.name+" — could not read ("+fmtSize(f.size)+")");}
+  }
+  addTextResult(lines.join("\n\n"),"image-info.txt",files.length+" image(s)");
+};
+ENGINES.dpi=async function(files,opts){
+  var dpi=parseInt(opts.dpi,10);
+  var bytes=new Uint8Array(await files[0].arrayBuffer());
+  if(bytes[0]!==0xFF||bytes[1]!==0xD8)throw new Error("That is not a JPG file.");
+  var out=null;
+  if(bytes[2]===0xFF&&bytes[3]===0xE0&&bytes[6]===0x4A&&bytes[7]===0x46){ /* JFIF */
+    out=new Uint8Array(bytes);
+    out[13]=1;out[14]=dpi>>8;out[15]=dpi&255;out[16]=dpi>>8;out[17]=dpi&255;
+  }else{
+    var seg=new Uint8Array([0xFF,0xE0,0x00,0x10,0x4A,0x46,0x49,0x46,0x00,0x01,0x01,0x01,
+      dpi>>8,dpi&255,dpi>>8,dpi&255,0x00,0x00]);
+    out=new Uint8Array(bytes.length+seg.length);
+    out.set(bytes.subarray(0,2),0);out.set(seg,2);out.set(bytes.subarray(2),2+seg.length);
+  }
+  addResult(new Blob([out],{type:"image/jpeg"}),baseName(files[0].name)+"-"+dpi+"dpi.jpg",dpi+" DPI set");
+};
+
+/* ================= more tools ================= */
+ENGINES.qr=async function(files,opts){
+  needLib("QR","QRCode");
+  if(!String(opts.text||"").trim())throw new Error("Type a link or text first.");
+  var c=makeCanvas(opts.size||512,opts.size||512);
+  await window.QRCode.toCanvas(c,String(opts.text),{width:opts.size||512,margin:2,
+    color:{dark:opts.dark||"#10182e",light:"#ffffff"}});
+  addResult(await canvasBlob(c,"image/png"),"qr-code.png","Scan to open: "+String(opts.text).slice(0,60));
+};
+ENGINES.wordCounter=async function(files,opts){
+  var t=String(opts.text||"");
+  var words=(t.match(/\S+/g)||[]).length;
+  var sentences=(t.match(/[^.!?]+[.!?]+/g)||[]).length;
+  var lines=t?t.split("\n").length:0;
+  addTextResult(
+    "Words: "+words+"\nCharacters: "+t.length+"\nCharacters (no spaces): "+t.replace(/\s/g,"").length+
+    "\nSentences: "+sentences+"\nLines: "+lines+"\nReading time: ~"+Math.max(1,Math.round(words/200))+" min",
+    "word-count.txt",words+" words");
+};
+ENGINES.passwordGen=async function(files,opts){
+  var chars="abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ";
+  if(opts.digits)chars+="23456789";
+  if(opts.symbols)chars+="!@#$%^&*()-_=+";
+  var out=[];
+  for(var i=0;i<Math.min(opts.count||5,50);i++){
+    var buf=new Uint32Array(Math.min(opts.len||16,128));
+    crypto.getRandomValues(buf);
+    out.push(Array.prototype.map.call(buf,function(n){return chars[n%chars.length];}).join(""));
+  }
+  addTextResult(out.join("\n"),"passwords.txt","Generated on your device — store them safely");
+};
+ENGINES.zipCreate=async function(files){
+  needLib("ZIP","JSZip");
+  var zip=new window.JSZip();
+  files.forEach(function(f){zip.file(f.name,f);});
+  var blob=await zip.generateAsync({type:"blob"},function(m){setProgress(m.percent/100);});
+  addResult(blob,"archive.zip",files.length+" files inside");
+};
+ENGINES.zipExtract=async function(files){
+  needLib("ZIP","JSZip");
+  var zip=await window.JSZip.loadAsync(files[0]);
+  var names=Object.keys(zip.files).filter(function(n){return !zip.files[n].dir;});
+  if(!names.length)throw new Error("This ZIP appears to be empty.");
+  for(var i=0;i<names.length;i++){
+    var blob=await zip.files[names[i]].async("blob");
+    addResult(blob,names[i].split("/").pop(),"From "+files[0].name);
+  }
+};
+ENGINES.unitConvert=async function(files,opts){
+  var v=opts.value,map={
+    "km → miles":[v*0.621371,"miles"],"miles → km":[v*1.60934,"km"],
+    "kg → lb":[v*2.20462,"lb"],"lb → kg":[v*0.453592,"kg"],
+    "°C → °F":[v*9/5+32,"°F"],"°F → °C":[(v-32)*5/9,"°C"],
+    "MB → KB":[v*1024,"KB"],"inches → cm":[v*2.54,"cm"],"cm → inches":[v/2.54,"inches"]
+  };
+  var r=map[opts.kind];
+  addTextResult(v+"  "+opts.kind.split(" ")[0]+"  =  "+(Math.round(r[0]*10000)/10000)+" "+r[1],
+    "conversion.txt",opts.kind);
+};
+ENGINES.jsonFormat=async function(files,opts){
+  var parsed;
+  try{parsed=JSON.parse(opts.text);}
+  catch(e){throw new Error("Invalid JSON: "+e.message);}
+  addTextResult(JSON.stringify(parsed,null,2),"formatted.json","Valid JSON ✓");
+};
+ENGINES.base64Tool=async function(files,opts){
+  if(String(opts.text||"").trim()){
+    var raw=String(opts.text).trim().replace(/^data:[^;]+;base64,/,"");
+    var bin=atob(raw),bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    addResult(new Blob([bytes],{type:"image/png"}),"decoded-image.png","Decoded from Base64");
+    return;
+  }
+  if(!files.length)throw new Error("Choose an image, or paste Base64 text.");
+  var buf=await files[0].arrayBuffer(),u8=new Uint8Array(buf),s="";
+  for(var j=0;j<u8.length;j+=32768)s+=String.fromCharCode.apply(null,u8.subarray(j,j+32768));
+  addTextResult("data:"+(files[0].type||"image/png")+";base64,"+btoa(s),
+    baseName(files[0].name)+"-base64.txt","Paste into HTML/CSS as an image source");
+};
+ENGINES.caseConvert=async function(files,opts){
+  var t=String(opts.text||"");
+  if(!t.trim())throw new Error("Type or paste some text first.");
+  addTextResult(
+    "UPPER: "+t.toUpperCase()+"\n\nlower: "+t.toLowerCase()+
+    "\n\nTitle: "+t.toLowerCase().replace(/\b\w/g,function(c){return c.toUpperCase();})+
+    "\n\nSentence: "+t.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g,function(c){return c.toUpperCase();})+
+    "\n\nslug: "+t.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
+    "case-converted.txt","Five styles");
+};
+
+/* ================= runner & init ================= */
+var LIB_URLS={
+  PDFLib:["https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",
+          "https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"],
+  pdfjsLib:["https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"],
+  JSZip:["https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
+         "https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"],
+  heic2any:["https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"],
+  exifr:["https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"],
+  QRCode:["https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"]
+};
+var ENGINE_LIBS={
+  mergePdf:["PDFLib"],splitPdf:["PDFLib"],removePages:["PDFLib"],organizePdf:["PDFLib"],
+  rotatePdf:["PDFLib"],cropPdf:["PDFLib"],imagesToPdf:["PDFLib"],idCardPdf:["PDFLib"],
+  compressPdf:["pdfjsLib","PDFLib"],compressPdfExact:["pdfjsLib","PDFLib"],
+  repairPdf:["PDFLib"],flattenPdf:["PDFLib"],grayscalePdf:["pdfjsLib","PDFLib"],
+  pdfMetadata:["PDFLib"],wordToPdf:["JSZip","PDFLib"],htmlToPdf:["PDFLib"],textToPdf:["PDFLib"],
+  pdfToWord:["pdfjsLib","JSZip"],pdfToImages:["pdfjsLib","JSZip"],pdfToText:["pdfjsLib"],
+  pdfToMarkdown:["pdfjsLib"],pdfToCsv:["pdfjsLib"],editPdf:["PDFLib"],watermarkPdf:["PDFLib"],
+  pageNumbers:["PDFLib"],headerFooter:["PDFLib"],signPdf:["PDFLib"],fillForm:["PDFLib"],
+  redactPdf:["PDFLib"],comparePdf:["pdfjsLib"],bookletPdf:["PDFLib"],duplicatePages:["PDFLib"],
+  exifView:["exifr"],qr:["QRCode"],zipCreate:["JSZip"],zipExtract:["JSZip"]
+};
+function loadScript(url){
+  return new Promise(function(res,rej){
+    var sc=document.createElement("script");sc.src=url;
+    sc.onload=res;sc.onerror=function(){rej(new Error(url));};
+    document.head.appendChild(sc);
+  });
+}
+async function ensureLibraries(t){
+  var need=(ENGINE_LIBS[t.engine]||[]).slice();
+  if(state.files.some(function(f){return /\.hei[cf]$/i.test(f.name);})&&need.indexOf("heic2any")<0)
+    need.push("heic2any");
+  for(var i=0;i<need.length;i++){
+    var g=need[i];
+    if(window[g])continue;
+    var urls=LIB_URLS[g]||[],loaded=false;
+    for(var j=0;j<urls.length&&!window[g];j++){
+      try{await loadScript(urls[j]);loaded=!!window[g];}catch(e){}
+    }
+    if(!window[g])throw new Error("A helper library ("+g+") could not load. Check your internet connection, reload the page, and tap “"+runLabel(t)+"” again — your file itself is never uploaded.");
+  }
+}
+async function runTool(){
+  var t=state.tool;if(!t)return;
+  var btn=$("#runBtn"),results=$("#results");
+  var base64Paste=t.id==="base64-image"&&String(readOpts().text||"").trim();
+  if(!t.noFile&&!state.files.length&&!base64Paste){
+    setStatus('<span class="err">Choose a file first</span> — opening the file picker now. After you pick it, tap this same red button to '+esc(runLabel(t).toLowerCase())+'.');
+    var input=$("#fileInput");if(input)input.click();
+    return;
+  }
+  btn.disabled=true;btn.textContent="Working… please wait";
+  results.innerHTML="";setProgress(0.05);
+  setStatus("Working on your "+(t.noFile?"result":"file")+"… this happens on your device.");
+  try{
+    await ensureLibraries(t);
+    await ENGINES[t.engine](state.files,readOpts());
+    setProgress(1);setStep(3);
+    var engineStatus=$("#status").innerHTML;
+    if(engineStatus.indexOf("already lean")<0)
+      setStatus('<span class="ok">✓ Done.</span> Tap the red <strong>Download</strong> button below to save your result.');
+    var first=results.querySelector(".result");
+    if(first)first.scrollIntoView({behavior:"smooth",block:"center"});
+  }catch(e){
+    setStatus('<span class="err">Could not finish:</span> '+esc(e&&e.message?e.message:String(e))+
+      ' Fix that, then tap “'+esc(runLabel(t))+'” again.');
+    updateRunState();
+  }finally{
+    btn.disabled=false;
+    if($("#step3")&&!$("#step3").classList.contains("active"))updateRunState();
+    else btn.textContent=runLabel(t)+" again →";
+    setTimeout(function(){setProgress(null);},900);
+  }
+}
+function setLang(lang){
+  var dict=I18N[lang]||I18N.en;
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    var k=el.getAttribute("data-i18n");if(dict[k])el.textContent=dict[k];
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function(el){
+    var k=el.getAttribute("data-i18n-ph");if(dict[k])el.placeholder=dict[k];
+  });
+  document.querySelectorAll("[data-lang]").forEach(function(b){
+    b.setAttribute("aria-pressed",b.getAttribute("data-lang")===lang?"true":"false");
+  });
+  document.documentElement.lang=lang;
+}
+document.querySelectorAll("#tabs button").forEach(function(b){
+  b.addEventListener("click",function(){
+    state.cat=b.getAttribute("data-cat");
+    document.querySelectorAll("#tabs button").forEach(function(x){
+      x.setAttribute("aria-pressed",x===b?"true":"false");
+    });
+    renderCatalogue();
+  });
+});
+document.querySelectorAll('header nav.main a, header .brand').forEach(function(a){
+  a.addEventListener("click",function(){
+    if(document.body.classList.contains("tool-open")){
+      document.body.classList.remove("tool-open");
+      $("#workspace").innerHTML="";state.tool=null;state.files=[];
+    }
+  });
+});
+document.querySelectorAll("[data-lang]").forEach(function(b){
+  b.addEventListener("click",function(){setLang(b.getAttribute("data-lang"));});
+});
+var searchInput=$("#searchInput");
+searchInput.addEventListener("input",function(){
+  state.query=searchInput.value;renderCatalogue();
+});
+$("#searchForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  state.query=searchInput.value;renderCatalogue();
+  $("#tools").scrollIntoView({behavior:"smooth"});
+});
+renderCounts();
+renderQuick();
+renderCatalogue();
+</script>
+</body>
+</html>
